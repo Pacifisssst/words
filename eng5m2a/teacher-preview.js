@@ -27,15 +27,19 @@ function reviewStudyCard(name, translation, image, audio) {
 }
 
 function reviewShop() {
-  return `<ol class="review-questions">
-    <li><b>Спроси цену и выбери количество</b><p>Выбери вопрос о цене, послушай продавца и скажи, сколько тебе нужно.</p>
-      <p class="review-answer" lang="en" hidden>How much is it? Can I have two, please?</p></li>
-    <li><b>Посчитай итог</b><p>Умножь цену одного колокольчика на количество.</p>
-      <p class="review-answer" hidden>1 — £6, 2 — £12, 3 — £18.</p></li>
-    <li><b>Купи другой сувенир и разыграй диалог</b>
-      <p>${SHOP_STOCK.map(item => esc(item.name) + ' · £' + item.price).join(' / ')}</p>
-      <p class="review-answer" hidden>Спроси цену, назови количество и общую сумму.</p></li>
-    </ol>`;
+  const teddy = SHOP_STOCK.find(item => item.id==='teddy-bear');
+  const lines = entries => entries.map(line => `<li lang="en">${esc(line)}</li>`).join('');
+  return `<h2>1. Собери диалог</h2>
+    <p>Грогу начинает покупку брелока. Ученик выбирает пять следующих реплик по порядку.</p>
+    <p lang="en">${esc(SHOP_PHRASES[0].name)}</p>
+    <ul>${lines([3,1,5,4,2].map(index => SHOP_PHRASES[index].name))}</ul>
+    <div class="review-answer" hidden><ol>${lines(SHOP_PHRASES.map(phrase => phrase.name))}</ol>
+      ${reviewAudio(SHOP_AUDIO + 'order-replay.mp3')}</div>
+    <h2>2. Поговори с Грогу</h2>
+    <p>Ученик выбирает новый сувенир, спрашивает цену вслух, слушает Грогу и просит нужное количество. Затем он выбирает итог и расплачивается.</p>
+    <p>${SHOP_STOCK.map(item => esc(item.name) + ' · £' + item.price).join(' / ')}</p>
+    <div class="review-answer" hidden><b>Пример покупки двух медведей</b>
+      <ol>${lines(shopDialogue(teddy,2).map(([line])=>line))}</ol></div>`;
 }
 
 function reviewOption(question, value) {

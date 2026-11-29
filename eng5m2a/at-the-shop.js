@@ -10,6 +10,7 @@ const SHOP_CARD = {
   id:SHOP_CHAPTER, label:'2d+', title:SHOP_TITLE, sub:'26 ноября · с. 42 · слова, фразы и покупки',
   c:'#173a3b', cd:'#0e2729', release:SHOP_RELEASE
 };
+const SHOP_KEY_RING = {id:'key-ring', name:'key ring', ru:'брелок'};
 const SHOP_BELL = {id:'bell', name:'bell', plural:'bells', ru:'колокольчик', price:6};
 const SHOP_STOCK = [
   {id:'doll', name:'doll', plural:'dolls', ru:'кукла', price:6},
@@ -31,7 +32,7 @@ const SHOP_MODEL = [
   ['Here you are.', 'Вот, пожалуйста.']
 ];
 const SHOP_WORDS = [
-  {id:'key-ring', name:'key ring', ru:'брелок'}, SHOP_BELL, ...SHOP_STOCK
+  SHOP_KEY_RING, SHOP_BELL, ...SHOP_STOCK
 ].map(({id,name,ru}) => ({image:id, clip:id, name, ru}));
 const SHOP_PHRASES = [
   {image:'cover', clip:'can-i-help', name:'How can I help you?', ru:'Чем могу помочь?'},
@@ -46,7 +47,7 @@ const SHOP_LEVELS = [
   {"id":"shop-recall","name":"Вспомни слова","topic":"Выбирай картинки на слух и слова по картинке"},
   {"id":"shop-phrases","name":"Фразы в магазине","topic":"Послушай и выбери подходящую реплику"},
   {"id":"shop-dialogue","name":"Диалог Марты","topic":"Послушай покупку и ответь на вопросы"},
-  {"id":"at-the-shop","name":"Купи сувенир","topic":"Спроси цену, выбери количество и посчитай итог"}
+  {"id":"at-the-shop","name":"Купи сувенир","topic":"Собери диалог и поговори с Грогу"}
 ];
 
 function shopWordQuestions() {
@@ -133,7 +134,12 @@ function markShopActive(active) {
 
 function resumeShop() {
   try {
-    if (shopProgress() && sessionStorage.getItem(SHOP_ACTIVE) === '1') {
+    const progress = shopProgress();
+    if (progress && sessionStorage.getItem(SHOP_ACTIVE) === '1') {
+      if (!progress.run?.stage) {
+        progress.run = newShopRun();
+        store();
+      }
       CH = SHOP_CHAPTER;
       return true;
     }
@@ -142,14 +148,16 @@ function resumeShop() {
 }
 
 function newShopRun() {
-  return {step:2, started:Date.now(), mistakes:0};
+  const pool = shuf([1,2,3,4,5]);
+  if (pool.every((line,index) => line===index+1)) pool.push(pool.shift());
+  return {stage:'order', order:[], pool, started:Date.now(), mistakes:0};
 }
 
 function openShop({restart = false} = {}) {
   const open = () => {
     const progress = shopProgress() || {};
     save.shopPractice ||= {};
-    const run = restart || !progress.run || progress.run.step===1 ? newShopRun() : progress.run;
+    const run = restart || !progress.run?.stage ? newShopRun() : progress.run;
     save.shopPractice[save.pupil.id] = {...progress, run};
     CH = SHOP_CHAPTER;
     markShopActive(true);
@@ -176,10 +184,10 @@ function shopScene(id, alt = '') {
     </span>`;
 }
 
-function shopPrice(item) {
+function shopGroguLine(text) {
   return `<div class="shop-price-line">
     ${shopPhoto('grogu')}
-    <div><small>Грогу</small><strong lang="en">It’s ${SHOP_NUMBERS[item.price]} pounds.</strong></div>
+    <div><small>Грогу</small>${text ? `<strong lang="en">${esc(text)}</strong>` : ''}</div>
     </div>`;
 }
 
@@ -238,118 +246,150 @@ function shopDiscover({shopCard:card}) {
   window.scrollTo(0,0);
 }
 
-function shopQuantity(selected) {
-  return `<div class="shop-choices" role="group" aria-label="Количество">
-    ${[1,2,3].map(number => `<button type="button" data-quantity="${number}" aria-pressed="${number === selected}">
-      <span>${number}</span><small lang="en">${SHOP_NUMBERS[number]}</small></button>`).join('')}
+const SHOP_PRICE_AUDIO = {4:'four-pounds',6:'bell-price',8:'price-8'};
+const SHOP_TOTAL_AUDIO = {4:'total-4',6:'total-6',8:'eight-total',12:'total-12',16:'total-16',18:'total-18',24:'total-24'};
+
+function shopOrder(run) {
+  const available = run.pool.filter(index => !run.order.includes(index));
+  const lines = [0,...run.order];
+  return `<h1>Собери диалог</h1>
+    <p class="shop-lead">Грогу уже начал разговор. Нажимай на реплики по порядку.</p>
+    ${shopItem(SHOP_KEY_RING)}
+    <ol class="shop-bubbles">${lines.map((index, position) => `<li>
+      <span>${position % 2 ? 'Покупатель' : 'Грогу'}</span>
+      <b lang="en">${esc(SHOP_PHRASES[index].name)}</b></li>`).join('')}</ol>
+    <p class="shop-feedback" role="status">${esc(run.orderFeedback || '')}</p>
+    ${available.length ? `<div class="shop-ask-options">${available.map(index =>
+      `<button type="button" class="btn ghost" lang="en" data-order-line="${index}">${esc(SHOP_PHRASES[index].name)}</button>`).join('')}</div>` : ''}
+    ${run.order.length ? '<button type="button" class="btn ghost" id="shop-undo">Убрать последнюю реплику</button>' : ''}
+    <button type="button" class="btn shop-primary" id="shop-check-order" ${available.length ? 'disabled' : ''}>Проверить порядок</button>`;
+}
+
+function shopReplay() {
+  return `<h1>Послушай собранный диалог</h1>
+    ${shopAudio('order-replay', 'Послушать диалог')}
+    <ol class="shop-bubbles">${SHOP_PHRASES.map((line, index) => `<li>
+      <span>${index % 2 ? 'Покупатель' : 'Грогу'}</span><b lang="en">${esc(line.name)}</b></li>`).join('')}</ol>
+    ${shopAction('Купить другой сувенир', 'shop-to-stock')}`;
+}
+
+function shopChooseGift() {
+  return `<h1>Выбери сувенир</h1>
+    <p class="shop-lead">Теперь ты покупатель. Выбери, что хочешь купить у Грогу.</p>
+    <div class="shop-stock" role="group" aria-label="Сувениры">
+      ${SHOP_STOCK.map(item => `<button type="button" data-gift="${item.id}">${shopPhoto(item.id)}<b lang="en">${item.name}</b></button>`).join('')}
     </div>`;
 }
 
-function shopAsk(run) {
-  const request = run.quantity ? `Can I have ${SHOP_NUMBERS[run.quantity]}, please?` : 'Can I have …, please?';
-  return `<h1>Спроси цену</h1>
-    <div class="shop-item">${shopPhoto('bell')}
-      <div><b lang="en">Bell</b><small>Колокольчик</small></div></div>
-    ${run.priceHeard ? `<div class="shop-panel" id="shop-price" tabindex="-1">
-      ${shopPrice(SHOP_BELL)}
-      ${shopAudio('ask-price', 'Повторить вопрос')}
-      ${shopAudio('bell-price', 'Повторить цену')}
-      <h2>Сколько возьмёшь?</h2>
-      ${shopQuantity(run.quantity)}
-      <p class="shop-phrase" lang="en">${collectionHelp(request, 'Можно мне столько, пожалуйста?')}</p>
-      ${shopAudio('request-two', 'Послушать пример с two')}
-      </div>
-      <button class="btn shop-primary" id="shop-next" ${run.quantity ? '' : 'disabled'}>Скажи реплику и продолжи</button>`
-      : `<p class="shop-lead">Выбери, как спросить цену колокольчика.</p>
-      <div class="shop-ask-options">${[3,1,5].map(i =>
-        `<button class="btn ghost" lang="en" data-price-question="${i}">${esc(SHOP_PHRASES[i].name)}</button>`).join('')}</div>
-      <p class="shop-feedback" id="shop-question-feedback" role="status"></p>`}`;
+function shopItem(item, quantity) {
+  const name = quantity > 1 ? item.plural : item.name;
+  return `<div class="shop-item">${shopPhoto(item.id)}
+    <div><b lang="en">${quantity ? quantity + ' ' : ''}${esc(name)}</b><small>${esc(item.ru)}</small></div></div>`;
 }
 
-function shopTotal(item, quantity, answer = null, failed = false) {
+function shopAsk(run, item) {
+  return `<h1>Спроси цену</h1>${shopItem(item)}
+    ${run.questionChosen
+      ? `<p class="shop-lead">Теперь задай вопрос Грогу вслух.</p>
+        <p class="shop-phrase" lang="en">${esc(SHOP_PHRASES[1].name)}</p>
+        ${shopAudio('ask-price', 'Послушать вопрос')}${shopAction('Я спросил(а)', 'shop-said-question')}`
+      : `<p class="shop-lead">Как спросить, сколько это стоит?</p>
+        <div class="shop-ask-options">${[3,1,5].map(index => `<button type="button" class="btn ghost" lang="en" data-price-question="${index}">${esc(SHOP_PHRASES[index].name)}</button>`).join('')}</div>
+        <p class="shop-feedback" role="status">${run.questionRetry ? 'Попробуй ещё раз. Тебе нужно узнать цену.' : ''}</p>`}`;
+}
+
+function shopPriceTurn(run, item) {
+  const english = `It’s ${SHOP_NUMBERS[item.price]} pounds.`;
+  return `<h1>Послушай Грогу</h1>${shopItem(item)}
+    ${run.heardPrice ? `<div class="shop-panel">${shopGroguLine(english)}<strong>£${item.price} за штуку</strong></div>`
+      : `<div class="shop-panel">${shopGroguLine()}<p>Послушай, сколько стоит один сувенир.</p></div>`}
+    ${shopAudio(SHOP_PRICE_AUDIO[item.price], run.heardPrice ? 'Послушать ещё раз' : 'Послушать Грогу')}
+    <p class="shop-feedback" id="shop-audio-status" role="status"></p>
+    ${run.heardPrice ? shopAction('Выбрать количество', 'shop-to-quantity')
+      : '<button type="button" class="btn ghost" id="shop-price-fallback" hidden>Прочитать ответ Грогу</button>'}`;
+}
+
+function shopQuantityTurn(_run, item) {
+  return `<h1>Сколько возьмёшь?</h1>${shopItem(item)}
+    <p class="shop-lead">Выбери количество.</p>
+    <div class="shop-choices" role="group" aria-label="Количество">
+    ${[1,2,3].map(number => `<button type="button" data-quantity="${number}">${number}</button>`).join('')}
+    </div>`;
+}
+
+function shopHint(line) {
+  return `<details class="shop-hints"><summary>Подсказка</summary>
+    <p class="shop-phrase" lang="en">${esc(line)}</p></details>`;
+}
+
+function shopRequest(run, item) {
+  const request = `Can I have ${SHOP_NUMBERS[run.quantity]}, please?`;
+  return `<h1>Назови количество</h1>${shopItem(item, run.quantity)}
+    <p class="shop-lead">Скажи Грогу по-английски, сколько тебе нужно.</p>
+    ${shopHint(request)}${shopAction('Я попросил(а)', 'shop-said-request')}`;
+}
+
+function shopAmounts(item, quantity) {
   const total = item.price * quantity;
   const distractors = quantity === 1 ? [item.price + 2, item.price * 2] : [item.price, total + 2];
-  const correct = answer === total;
-  const options = [total, ...distractors].sort((a,b) => a - b);
-  if (quantity % 2) options.reverse();
-  return `<div class="shop-panel shop-till">
-    <h2>${quantity} × £${item.price}</h2>
-    <div class="shop-choices" role="group" aria-label="Сумма покупки">
-      ${options.map(amount => `<button type="button" data-amount="${amount}" aria-pressed="${answer === amount}" ${correct ? 'disabled' : ''}>£${amount}</button>`).join('')}
-    </div>
-    <p class="shop-feedback" id="shop-feedback" role="status">${correct ? 'Верно. Скажи сумму за продавца.' :
-      failed ? `Попробуй ещё раз. Умножь £${item.price} на ${quantity}.` : ''}</p>
-    ${correct ? `<p class="shop-phrase" lang="en">${collectionHelp(`That’s ${SHOP_NUMBERS[total]} pounds.`, `С вас £${total}.`)}</p>` : ''}
+  const options = [total, ...distractors].sort((a,b) => a-b);
+  return quantity % 2 ? options.reverse() : options;
+}
+
+function shopTotalTurn(run, item) {
+  return `<h1>Посчитай итог</h1>${shopItem(item, run.quantity)}
+    <p class="shop-lead">Сколько нужно заплатить за всю покупку?</p>
+    <div class="shop-panel shop-till">
+      <h2>${run.quantity} × £${item.price}</h2>
+      <div class="shop-choices" role="group" aria-label="Сумма покупки">
+        ${shopAmounts(item, run.quantity).map(amount => `<button type="button" data-amount="${amount}">£${amount}</button>`).join('')}
+      </div>
+      <p class="shop-feedback" role="status">${run.totalRetry ? 'Попробуй ещё раз. Умножь цену на количество.' : ''}</p>
     </div>`;
 }
 
-function shopCount(run) {
-  return `<h1>Посчитай итог</h1>
-    <p class="shop-lead">Теперь ты продавец. Сколько стоит вся покупка?</p>
-    ${shopTotal(SHOP_BELL, run.quantity, run.guidedTotal, run.guidedRetry)}
-    ${run.guidedTotal ? shopAction('Новая покупка') : ''}`;
+function shopPay(run, item) {
+  const total = item.price * run.quantity;
+  const english = `Sure. That’s ${SHOP_NUMBERS[total]} pounds.`;
+  return `<h1>Расплатись</h1>
+    <div class="shop-panel">${shopGroguLine(english)}<strong>Всего £${total}</strong></div>
+    ${shopAudio(SHOP_TOTAL_AUDIO[total], 'Послушать итог')}
+    <p class="shop-lead">Передай деньги и закончи разговор по-английски.</p>
+    ${shopHint(SHOP_PHRASES[5].name)}${shopAction('Я закончил(а)', 'shop-finish')}`;
 }
 
 function shopDialogue(item, quantity) {
   const total = item.price * quantity;
   return [
-    ['Good afternoon. How can I help you?', 'Добрый день. Чем могу помочь?'],
-    [`I’d like a ${item.name}. How much is it?`, `Я хочу купить этот сувенир (${item.ru}). Сколько он стоит?`],
+    [SHOP_PHRASES[0].name, SHOP_PHRASES[0].ru],
+    [SHOP_PHRASES[1].name, SHOP_PHRASES[1].ru],
     [`It’s ${SHOP_NUMBERS[item.price]} pounds.`, `Цена за один сувенир — £${item.price}.`],
     [`Can I have ${SHOP_NUMBERS[quantity]}, please?`, 'Можно мне столько, пожалуйста?'],
     [`Sure. That’s ${SHOP_NUMBERS[total]} pounds.`, `Конечно. С вас £${total}.`],
-    ['Here you are. Thank you.', 'Вот, пожалуйста. Спасибо.']
+    [SHOP_PHRASES[5].name, SHOP_PHRASES[5].ru]
   ];
 }
 
-function shopFinal(run) {
-  const item = SHOP_STOCK.find(gift => gift.id === run.gift);
-  if (run.finalTotal && item) {
-    const count = run.finalQuantity;
-    const name = count === 1 ? item.name : item.plural;
-    return `<h1>Разыграй диалог</h1>
-      <div class="shop-item">${shopPhoto(item.id)}
-        <div><b lang="en">${count} ${name}</b><small>£${item.price} за штуку · £${run.finalTotal} всего</small></div></div>
-      <p class="shop-lead">Сыграй обе роли вслух. Поздоровайся, спроси цену, назови количество и скажи итог.</p>
-      ${shopHints(shopDialogue(item, count))}
-      ${shopAction('Я разыграл(а) диалог', 'shop-finish')}`;
-  }
-  return `<h1>Купи другой сувенир</h1>
-    <p class="shop-lead">${item ? 'Спроси цену вслух.' : 'Выбери сувенир и спроси его цену.'}</p>
-    <div class="shop-stock" role="group" aria-label="Сувениры">
-      ${SHOP_STOCK.map(gift => `<button data-gift="${gift.id}" aria-pressed="${gift.id === run.gift}">
-        ${shopPhoto(gift.id)}<b lang="en">${gift.name}</b></button>`).join('')}
-    </div>
-    ${item && !run.finalPriceHeard ? `<details class="shop-hints"><summary>Подсказка</summary>
-      <p class="shop-phrase" lang="en">How much is it?</p></details>
-      ${shopAction('Я спросил(а) · узнать цену', 'shop-final-reveal')}` : ''}
-    ${run.finalPriceHeard ? `<div class="shop-panel" id="shop-final-price" tabindex="-1">
-      ${shopPrice(item)}
-      <h2>Сколько возьмёшь?</h2>
-      ${shopQuantity(run.finalQuantity)}
-      ${run.finalQuantity ? `<p class="shop-phrase" lang="en">${collectionHelp(`Can I have ${SHOP_NUMBERS[run.finalQuantity]}, please?`, 'Назови выбранное количество.')}</p>` : ''}
-    </div>` : ''}
-    ${run.finalQuantity ? shopTotal(item, run.finalQuantity, null, run.finalRetry) : ''}`;
-}
-
-function shopDone() {
+function shopDone(run, item) {
   return `<h1>Покупка удалась!</h1>
-    <p class="shop-lead">Ты спросил цену, назвал количество и посчитал итог.</p>
     <figure class="shop-hero">${shopScene('success', 'Марта расплачивается с Грогу.')}</figure>
+    ${shopHints(shopDialogue(item, run.quantity), 'Посмотреть весь разговор')}
     ${shopAction('К уровням', 'shop-map')}
-    ${shopAction('Повторить', 'shop-repeat')}`;
+    <button type="button" class="btn ghost" id="shop-repeat">Повторить уровень</button>`;
 }
 
-function finishShop() {
+const SHOP_TURNS = {
+  order:shopOrder, replay:shopReplay, stock:shopChooseGift, ask:shopAsk, price:shopPriceTurn,
+  quantity:shopQuantityTurn, request:shopRequest, total:shopTotalTurn, pay:shopPay, done:shopDone
+};
+
+function finishShop(run) {
+  if (run.stage !== 'pay') return;
+  run.stage = 'done';
   const progress = shopProgress();
-  const {run} = progress;
-  if (run.step !== 4 || !run.finalTotal) return;
-  run.step = 5;
   const stars = run.mistakes === 0 ? 3 : run.mistakes <= 2 ? 2 : 1;
-  const report = !progress.completed || stars > progress.completed.stars;
-  if (report) {
+  if (!progress.completed || stars > progress.completed.stars) {
     progress.completed = {stars, at:Date.now()};
-    store();
     queueResult({pupil:save.pupil, level:SHOP_ID, levelName:'26.11 · Купи сувенир', stars,
       sec:Math.round((Date.now() - run.started) / 1000), mist:run.mistakes, wrong:[], at:new Date().toISOString()});
   }
@@ -360,123 +400,158 @@ function finishShop() {
 function updateShop(focus = 'h1') {
   store();
   renderShop();
-  app.querySelector(focus)?.focus();
+  (app.querySelector(focus) || app.querySelector('h1'))?.focus({preventScroll:true});
+}
+
+function shopGo(run, stage) {
+  player?.pause();
+  run.stage = stage;
+  updateShop();
+  window.scrollTo(0,0);
+}
+
+function checkShopOrder(run) {
+  if (run.order.length !== SHOP_PHRASES.length - 1) return;
+  const wrong = run.order.findIndex((line,index) => line !== index + 1);
+  if (wrong < 0) {
+    sGood();
+    return shopGo(run,'replay');
+  }
+  run.mistakes++;
+  run.order = run.order.slice(0,wrong);
+  run.orderFeedback = `Реплика ${wrong + 2} пока не на месте. Выбери, что должно звучать дальше.`;
+  sBad();
+  updateShop('[data-order-line]');
+}
+
+function playShopPrice(run, item, button) {
+  const showPrice = () => {
+    if (run.stage !== 'price' || run.heardPrice) return;
+    run.heardPrice = true;
+    updateShop('#shop-to-quantity');
+  };
+  const unavailable = () => {
+    if (!button.isConnected) return;
+    button.disabled = false;
+    app.querySelector('#shop-audio-status').textContent = 'Не удалось включить запись. Повтори или прочитай ответ.';
+    app.querySelector('#shop-price-fallback').hidden = false;
+  };
+  button.disabled = true;
+  const audio = speak(SHOP_AUDIO + SHOP_PRICE_AUDIO[item.price] + '.mp3', button);
+  if (!audio) return unavailable();
+  player.addEventListener('ended', () => { if (button.isConnected) showPrice(); }, {once:true});
+  audio.catch(unavailable);
+}
+
+function chooseShopAmount(run, item, amount) {
+  const total = item.price * run.quantity;
+  if (amount !== total) {
+    run.mistakes++;
+    run.totalRetry = true;
+    sBad();
+    updateShop(`[data-amount="${amount}"]`);
+    return;
+  }
+  shopGo(run,'pay');
+  speak(SHOP_AUDIO + SHOP_TOTAL_AUDIO[total] + '.mp3',app.querySelector('[data-shop-audio]'));
 }
 
 function renderShop() {
   const {run, completed} = shopProgress();
-  if (run.step===1) run.step=2;
-  const section = [shopAsk,shopCount,shopFinal,shopDone][run.step - 2];
-  app.setAttribute('data-shop', '');
+  const item = SHOP_STOCK.find(gift => gift.id === run.gift);
+  const inOrder = run.stage === 'order' || run.stage === 'replay';
+  const canFail = run.stage==='order' || run.stage==='total' || (run.stage==='ask' && !run.questionChosen);
+  app.setAttribute('data-shop','');
   app.innerHTML = `${topbar(completed ? 1 : 0, 1)}
     <main class="wrap shop-wrap">
       <button class="chback" id="shop-back">← К уровням</button>
       <div class="shop-meta"><b lang="en">${SHOP_TITLE}</b>
-        <span>${run.step < 5 ? `Покупка · ${run.step - 1} из 3` : 'Пройдено'}</span></div>
-      ${TEST&&run.step<5?'<div class="testbar"><button id="tOk">✓ Верно</button><button id="tBad">✗ Ошибка</button><button id="tWin">⏭ Весь уровень</button></div>':''}
-      <div class="shop-content">${section(run)}</div>
+        <span>${run.stage==='done' ? 'Пройдено' : inOrder ? 'Часть 1 из 2' : '2 из 2 · Поговори с Грогу'}</span></div>
+      ${TEST && run.stage!=='done' ? `<div class="testbar"><button id="tOk">✓ Верно</button><button id="tBad" ${canFail?'':'disabled'}>✗ Ошибка</button><button id="tWin">⏭ Весь уровень</button></div>` : ''}
+      <div class="shop-content">${SHOP_TURNS[run.stage](run,item)}</div>
     </main>`;
   app.querySelector('h1').tabIndex = -1;
   topEvents(renderShop);
-  const on = (id, action) => {
-    const button = app.querySelector('#' + id);
+  const on = (id,action) => {
+    const button = app.querySelector('#'+id);
     if (button) button.onclick = action;
   };
+  const choose = (attribute, action) => app.querySelectorAll(`[data-${attribute}]`).forEach(button => {
+    button.onclick = () => action(button.getAttribute(`data-${attribute}`));
+  });
+
   on('shop-back', home);
   on('shop-map', home);
-  on('shop-next', () => { player?.pause(); run.step++; updateShop(); });
-  app.querySelectorAll('[data-price-question]').forEach(button => {
-    button.onclick = () => {
-      if (+button.dataset.priceQuestion !== 1) {
-        run.mistakes++;
-        store();
-        sBad();
-        app.querySelector('#shop-question-feedback').textContent = 'Попробуй ещё раз. Тебе нужно узнать цену.';
-        return;
-      }
-      run.priceHeard = true;
-      updateShop('#shop-price');
-      speak(SHOP_AUDIO + 'bell-price.mp3', app.querySelector('[data-shop-audio="bell-price"]'));
-    };
+  on('shop-repeat', () => { shopProgress().run = newShopRun(); updateShop(); window.scrollTo(0,0); });
+  on('shop-undo', () => { run.order.pop(); run.orderFeedback=''; updateShop('[data-order-line]'); });
+  on('shop-check-order', () => checkShopOrder(run));
+  on('shop-to-stock', () => shopGo(run,'stock'));
+  on('shop-said-question', () => {
+    shopGo(run,'price');
+    playShopPrice(run,item,app.querySelector('[data-shop-audio]'));
   });
-  on('shop-final-reveal', () => {
-    run.finalPriceHeard = true;
-    updateShop('#shop-final-price');
+  on('shop-price-fallback', () => { run.heardPrice=true; updateShop('#shop-to-quantity'); });
+  on('shop-to-quantity', () => shopGo(run,'quantity'));
+  on('shop-said-request', () => shopGo(run,'total'));
+  on('shop-finish', () => finishShop(run));
+
+  choose('order-line', index => {
+    run.order.push(Number(index));
+    run.orderFeedback='';
+    updateShop(run.order.length===5 ? '#shop-check-order' : '[data-order-line]');
   });
-  on('shop-finish', finishShop);
-  on('shop-repeat', () => {
-    shopProgress().run = newShopRun();
-    updateShop();
+  choose('gift', gift => { run.gift=gift; shopGo(run,'ask'); });
+  choose('price-question', index => {
+    if (Number(index) === 1) {
+      run.questionChosen=true;
+      sGood();
+      updateShop('#shop-said-question');
+    } else {
+      run.mistakes++;
+      run.questionRetry=true;
+      sBad();
+      updateShop(`[data-price-question="${index}"]`);
+    }
   });
+  choose('quantity', quantity => { run.quantity=Number(quantity); shopGo(run,'request'); });
+  choose('amount', amount => chooseShopAmount(run,item,Number(amount)));
+
   app.querySelectorAll('[data-shop-audio]').forEach(button => {
-    button.onclick = () => speak(SHOP_AUDIO + button.dataset.shopAudio + '.mp3', button);
-  });
-  app.querySelectorAll('[data-gift]').forEach(button => {
     button.onclick = () => {
-      const gift = button.dataset.gift;
-      if (run.gift === gift) return;
-      Object.assign(run, {gift, finalPriceHeard:false, finalQuantity:null, finalRetry:false});
-      updateShop(`[data-gift="${gift}"]`);
-    };
-  });
-  app.querySelectorAll('[data-quantity]').forEach(button => {
-    button.onclick = () => {
-      const quantity = +button.dataset.quantity;
-      if (run.step === 2) run.quantity = quantity;
-      else Object.assign(run, {finalQuantity:quantity, finalRetry:false});
-      updateShop(`[data-quantity="${quantity}"]`);
-    };
-  });
-  app.querySelectorAll('[data-amount]').forEach(button => {
-    button.onclick = () => {
-      const guided = run.step === 3;
-      const quantity = guided ? run.quantity : run.finalQuantity;
-      const item = guided ? SHOP_BELL : SHOP_STOCK.find(gift => gift.id === run.gift);
-      const amount = +button.dataset.amount;
-      if (amount === item.price * quantity) {
-        if (guided) run.guidedTotal = amount;
-        else run.finalTotal = amount;
-        sGood();
-        updateShop(guided ? '#shop-next' : 'h1');
-      } else {
-        run.mistakes++;
-        if (guided) run.guidedRetry = true;
-        else run.finalRetry = true;
-        store();
-        sBad();
-        app.querySelector('#shop-feedback').textContent = `Попробуй ещё раз. Умножь £${item.price} на ${quantity}.`;
-      }
+      if (run.stage==='price' && !run.heardPrice) return playShopPrice(run,item,button);
+      return speak(SHOP_AUDIO + button.dataset.shopAudio + '.mp3', button);
     };
   });
   if (TEST) {
-    on('tOk', () => testShopAnswer(run,true));
-    on('tBad', () => testShopAnswer(run,false));
+    on('tOk', () => testShopAnswer(run,item,true));
+    on('tBad', () => testShopAnswer(run,item,false));
     on('tWin', () => {
-      Object.assign(run, {step:4, gift:'teddy-bear', finalQuantity:2, finalTotal:8});
-      finishShop();
+      Object.assign(run,{stage:'pay', gift:run.gift || 'teddy-bear', quantity:run.quantity || 2});
+      finishShop(run);
     });
   }
 }
 
-function testShopAnswer(run, correct) {
+function testShopAnswer(run,item,correct) {
   const click = selector => app.querySelector(selector)?.click();
-  if (run.step===2) {
-    if (!run.priceHeard) return click(`[data-price-question="${correct?1:3}"]`);
-    if (correct) {
-      if (!run.quantity) click('[data-quantity="2"]');
-      click('#shop-next');
-    }
-    return;
+  if (run.stage==='order') {
+    run.order = correct ? [1,2,3,4,5] : [1,3,2,4,5];
+    return checkShopOrder(run);
   }
-  if (run.step===3 && run.guidedTotal) return correct && click('#shop-next');
-  if (run.finalTotal) return correct && click('#shop-finish');
-  if (run.step===4) {
-    if (!run.gift) click('[data-gift="teddy-bear"]');
-    if (!run.finalPriceHeard) click('#shop-final-reveal');
-    if (!run.finalQuantity) click('[data-quantity="2"]');
+  if (run.stage==='ask') {
+    return click(run.questionChosen ? '#shop-said-question' : `[data-price-question="${correct ? 1 : 3}"]`);
   }
-  const item = run.step===3 ? SHOP_BELL : SHOP_STOCK.find(gift => gift.id===run.gift);
-  const total = item.price * (run.step===3 ? run.quantity : run.finalQuantity);
-  const answer = [...app.querySelectorAll('[data-amount]')].find(button => (+button.dataset.amount===total)===correct);
-  answer?.click();
+  if (run.stage==='total') {
+    const total = item.price * run.quantity;
+    return chooseShopAmount(run,item,correct ? total : shopAmounts(item,run.quantity).find(amount => amount !== total));
+  }
+  if (run.stage==='price') {
+    run.heardPrice = true;
+    return shopGo(run,'quantity');
+  }
+  const next = {
+    replay:'#shop-to-stock', stock:'[data-gift="teddy-bear"]', quantity:'[data-quantity="2"]',
+    request:'#shop-said-request', pay:'#shop-finish'
+  };
+  if (next[run.stage]) click(next[run.stage]);
 }
