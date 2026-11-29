@@ -1,0 +1,21 @@
+[data-teacher-review] { background:#fff; min-height:100vh; }
+.review-wrap { width:min(850px,94%); margin:auto; padding:19px 0 30px; }
+.review-wrap h2 { margin:20px 0 8px; font-size:21px; }
+.review-wrap p { margin:6px 0; }
+#review-answers { min-height:44px; padding:7px 12px; border:1px solid #d1c0dd; border-radius:9px; background:#f4eafa; color:#532164; font-weight:750; }
+.review-intro { color:#51485c; }
+.review-wrap audio { display:block; width:min(100%,320px); height:40px; margin:8px 0 0; }
+.review-study { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px 15px; }
+.review-study-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid #e4dae7; min-width:0; }
+.review-study-item > img, .review-study-item > .shop-scene, .review-study-item > figure, .review-study-item > [role=img] { width:76px; aspect-ratio:1.15; object-fit:cover; border-radius:8px; flex:none; }
+.review-study-item > div { min-width:0; flex:1; }
+.review-study-item > div p { color:#51485c; font-size:14px; }
+.review-questions { padding-left:30px; }
+.review-questions > li { padding:11px 0; border-bottom:1px solid #e4dae7; }
+.review-questions > li::marker { color:#652782; font-weight:800; }
+.review-questions img { max-width:min(180px,100%); height:auto; }
+.review-options { display:flex; gap:5px; flex-wrap:wrap; }
+.review-options > div { background:#f3f0f5; padding:2px 7px; border-radius:5px; }
+.review-options img { display:block; width:60px; height:48px; object-fit:contain; }
+.review-answer { background:#eaf4eb; color:#17502c; padding:7px 9px; border-radius:6px; }
+.review-questions summary { cursor:pointer; min-height:32px; padding-top:5px; color:#532164; }

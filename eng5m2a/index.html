@@ -365,6 +365,7 @@ body{background:var(--bg)}
 <link rel="stylesheet" href="collections.css?v=phrase-cards-1">
 <link rel="stylesheet" href="market.css">
 <link rel="stylesheet" href="at-the-shop.css">
+<link rel="stylesheet" href="teacher-preview.css">
 </head>
 <body>
 <div id="app"></div>
@@ -933,6 +934,7 @@ function speak(src,btn,rate=1){
     const p=player.play();
     if(p&&p.then)p.then(()=>{audioOk=true}).catch(()=>{});
     if(btn){btn.classList.add('on');player.onended=()=>btn.classList.remove('on');setTimeout(()=>btn.classList.remove('on'),4000)}
+    return p;
   }catch(e){}
 }
 
@@ -1468,7 +1470,10 @@ addEventListener('keydown',e=>{
 <script src="at-the-shop.js"></script>
 <script src="teacher-preview.js"></script>
 <script>
-if (teacherTest) openTeacherPreview();
+if (teacherTest) {
+  openTeacherPreview();
+  if (window.parent !== window) window.parent.postMessage({meowPreview:location.href}, '*');
+}
 else {
   resumeShop();
   flush();

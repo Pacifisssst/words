@@ -29,6 +29,18 @@ const SHOP_MODEL = [
   ['Sure. That’s eight pounds.', 'Конечно. С вас восемь фунтов.'],
   ['Here you are.', 'Вот, пожалуйста.']
 ];
+const SHOP_WORDS = [
+  {id:'key-ring', name:'key ring', ru:'брелок'}, SHOP_BELL, ...SHOP_STOCK
+].map(({id,name,ru}) => ({image:id, clip:id, name, ru}));
+const SHOP_PHRASES = [
+  {image:'cover', clip:'can-i-help', name:'How can I help you?', ru:'Чем могу помочь?'},
+  {image:'question', clip:'ask-price', name:'How much is it?', ru:'Сколько это стоит?'},
+  {image:'key-ring', clip:'four-pounds', name:'It’s four pounds.', ru:'Четыре фунта.', tag:'£4'},
+  {image:'two-request', clip:'request-two', name:'Can I have two, please?', ru:'Можно мне два, пожалуйста?'},
+  {image:'bag', clip:'eight-total', name:'Sure. That’s eight pounds.', ru:'Конечно. С вас восемь фунтов.', tag:'£8'},
+  {image:'success', clip:'here-you-are', name:'Here you are.', ru:'Вот, пожалуйста.'}
+];
+const SHOP_STUDY = [...SHOP_WORDS, ...SHOP_PHRASES];
 
 function shopProgress() {
   return save.pupil && save.shopPractice?.[save.pupil.id];
@@ -48,17 +60,15 @@ function resumeShop() {
 }
 
 function newShopRun() {
-  return {step:1, started:Date.now(), mistakes:0};
+  return {step:1, study:0, heard:[], started:Date.now(), mistakes:0};
 }
 
 function openShop({restart = false} = {}) {
   const open = () => {
     const progress = shopProgress() || {};
     save.shopPractice ||= {};
-    save.shopPractice[save.pupil.id] = {
-      ...progress,
-      run: restart ? newShopRun() : progress.run || newShopRun()
-    };
+    const run = restart ? newShopRun() : progress.run || newShopRun();
+    save.shopPractice[save.pupil.id] = {...progress, run};
     CH = SHOP_ID;
     markShopActive(true);
     store();
@@ -110,6 +120,28 @@ function shopHints(lines, label = 'Показать реплики') {
     <ol>${lines.map(([english, russian]) =>
       `<li lang="en">${collectionHelp(english, russian)}</li>`).join('')}</ol>
     <p>Нажми на реплику, чтобы увидеть перевод.</p></details>`;
+}
+
+function shopStudy(run) {
+  const card = SHOP_STUDY[run.study];
+  const words = run.study < SHOP_WORDS.length;
+  const position = words ? run.study + 1 : run.study - SHOP_WORDS.length + 1;
+  const title = words ? 'Слова' : 'Фразы';
+  const illustration = ['cover','success'].includes(card.image)
+    ? shopScene(card.image) : shopPhoto(card.image);
+  const next = run.study === SHOP_WORDS.length - 1 ? 'К фразам'
+    : run.study === SHOP_STUDY.length - 1 ? 'К диалогу' : 'Дальше';
+  return `<h1>${title}</h1>
+    <p class="shop-lead">Послушай и повтори вслух. ${position} из ${words ? SHOP_WORDS.length : SHOP_PHRASES.length}</p>
+    <figure class="shop-study-picture">${illustration}${card.tag ? `<span>${card.tag}</span>` : ''}</figure>
+    <p class="shop-phrase" lang="en">${esc(card.name)}</p>
+    <p class="shop-study-translation">${esc(card.ru)}</p>
+    ${shopAudio(card.clip, 'Послушать')}
+    <p id="study-status" class="shop-feedback" role="status"></p>
+    <div class="shop-study-nav">
+      ${run.study ? '<button class="btn ghost" id="study-back">Назад</button>' : ''}
+      <button class="btn shop-primary" id="study-next" ${run.heard.includes(run.study) ? '' : 'disabled'}>${next}</button>
+    </div>`;
 }
 
 function shopModel() {
@@ -244,13 +276,15 @@ function updateShop(focus = 'h1') {
 
 function renderShop() {
   const {run, completed} = shopProgress();
-  const section = [shopModel,shopAsk,shopCount,shopFinal,shopDone][run.step - 1];
+  if (run.step === 1 && run.study === undefined) Object.assign(run, {study:0, heard:[]});
+  const studying = run.step === 1 && run.study < SHOP_STUDY.length;
+  const section = studying ? shopStudy : [shopModel,shopAsk,shopCount,shopFinal,shopDone][run.step - 1];
   app.setAttribute('data-shop', '');
   app.innerHTML = `${topbar(completed ? 1 : 0, 1)}
     <main class="wrap shop-wrap">
       <button class="chback" id="shop-back">← Все главы</button>
       <div class="shop-meta"><b lang="en">${SHOP_TITLE}</b>
-        <span>${run.step < 5 ? `Шаг ${run.step} из 4` : 'Пройдено'}</span></div>
+        <span>${studying ? 'Слова и фразы' : run.step < 5 ? `Диалог · ${run.step} из 4` : 'Пройдено'}</span></div>
       <div class="shop-content">${section(run)}</div>
     </main>`;
   app.querySelector('h1').tabIndex = -1;
@@ -260,6 +294,8 @@ function renderShop() {
     if (button) button.onclick = action;
   };
   on('shop-back', () => { CH = null; home(); });
+  on('study-back', () => { player?.pause(); run.study--; updateShop(); });
+  on('study-next', () => { player?.pause(); run.study++; updateShop(); });
   on('shop-next', () => { player?.pause(); run.step++; updateShop(); });
   on('shop-reveal-price', () => {
     run.priceHeard = true;
@@ -276,7 +312,22 @@ function renderShop() {
     updateShop();
   });
   app.querySelectorAll('[data-shop-audio]').forEach(button => {
-    button.onclick = () => speak(SHOP_AUDIO + button.dataset.shopAudio + '.mp3', button);
+    button.onclick = async () => {
+      const position = run.study;
+      const playback = speak(SHOP_AUDIO + button.dataset.shopAudio + '.mp3', button);
+      if (!studying || run.heard.includes(position)) return;
+      try {
+        if (!playback) throw new Error('Audio did not start.');
+        await playback;
+        if (!button.isConnected || position !== run.study) return;
+        if (!run.heard.includes(position)) run.heard.push(position);
+        app.querySelector('#study-next').disabled = false;
+        app.querySelector('#study-status').textContent = '';
+        store();
+      } catch {
+        if (button.isConnected) app.querySelector('#study-status').textContent = 'Запись не загрузилась. Нажми «Послушать» ещё раз.';
+      }
+    };
   });
   app.querySelectorAll('[data-gift]').forEach(button => {
     button.onclick = () => {

@@ -42,6 +42,18 @@
 }
 
 .shop-scene-success .shop-clerk { left: 12%; bottom: 54%; width: 37%; }
+.shop-study-picture { position:relative; overflow:hidden; border-radius:14px; background:#173a3b; }
+.shop-study-picture > img, .shop-study-picture .shop-scene {
+  display:block; width:100%; height:auto; max-height:245px; aspect-ratio:1.75; object-fit:cover;
+}
+.shop-study-picture > span:not(.shop-scene) {
+  position:absolute; top:10px; right:10px; padding:4px 11px; border-radius:7px;
+  background:#fff4d5; color:#183436; font-size:23px; font-weight:850;
+}
+.shop-content .shop-study-translation { margin-top:-12px; color:#455e51; }
+.shop-study-nav { display:flex; gap:9px; }
+.shop-study-nav > button { flex:1; }
+.shop-study-nav .btn.ghost { color:#17494a; border-color:#879b88; }
 
 .shop-wrap { padding-bottom: 40px; }
 
