@@ -7,7 +7,11 @@ function openTeacherPreview() {
     return renderTeacherReview(id === SHOP_ID ? null : UNITS[index]);
   }
   if (id === SHOP_ID) return openShop({restart:true});
-  if (index < 0) return home();
+  if (index < 0) {
+    const chapter = params.get('chapter');
+    if (CHS.some(item => item.id === chapter)) CH = chapter;
+    return home();
+  }
   CH = UNITS[index].ch;
   if (CH === MARKET_CHAPTER) return marketIntro(index);
   intro(index);
@@ -23,18 +27,8 @@ function reviewStudyCard(name, translation, image, audio) {
 }
 
 function reviewShop() {
-  const group = cards => cards.map(card => reviewStudyCard(card.name, card.ru,
-    ['cover','success'].includes(card.image) ? shopScene(card.image) : shopPhoto(card.image),
-    SHOP_AUDIO + card.clip + '.mp3')).join('');
-  return `<h2>Слова</h2><ul class="review-study">${group(SHOP_WORDS)}</ul>
-    <h2>Фразы</h2><ul class="review-study">${group(SHOP_PHRASES)}</ul>
-    <h2>Диалог и практика</h2>
-    <ol class="review-questions">
-    <li><b>Послушай Марту</b><p>Сколько брелоков она купит и сколько заплатит?</p>
-      ${reviewAudio(SHOP_AUDIO + 'model.mp3')}
-      <details><summary>Текст диалога</summary><ol>${SHOP_MODEL.map(([line]) => `<li lang="en">${esc(line)}</li>`).join('')}</ol></details>
-      <p class="review-answer" hidden>Два брелока по £4. Всего £8.</p></li>
-    <li><b>Спроси цену и выбери количество</b><p>Цена колокольчика — £6. Можно выбрать 1, 2 или 3.</p>
+  return `<ol class="review-questions">
+    <li><b>Спроси цену и выбери количество</b><p>Выбери вопрос о цене, послушай продавца и скажи, сколько тебе нужно.</p>
       <p class="review-answer" lang="en" hidden>How much is it? Can I have two, please?</p></li>
     <li><b>Посчитай итог</b><p>Умножь цену одного колокольчика на количество.</p>
       <p class="review-answer" hidden>1 — £6, 2 — £12, 3 — £18.</p></li>
@@ -51,6 +45,7 @@ function reviewOption(question, value) {
 }
 
 function reviewOptionArt(question, value) {
+  if (question.shopPictures) return shopStudyArt(SHOP_WORDS.find(word => word.name===value));
   if (question.marketPictures) return marketPicture(marketSouvenirs.find(word => word.en === value));
   if (question.visualOptions) return collectionArt(collectionWord(value));
   if (question.pics) return `<img src="${wimg(value)}" alt="">`;
@@ -79,12 +74,14 @@ function reviewUnit(unit) {
     <p>Нажмите «Пройти как ученик», чтобы открыть конструктор рассказа и проверить все шаги.</p>`;
   const questions = unit.make();
   const words = questions.filter(q => q.type === 'discover');
-  const study = words.map(({word}) => reviewStudyCard(word.en, word.ru,
-    unit.ch === MARKET_CHAPTER ? marketPicture(word) : collectionArt(word),
-    unit.ch === MARKET_CHAPTER ? marketClip(word) : collectionAudio(word.id))).join('');
+  const study = words.map(({word,shopCard}) => shopCard
+    ? reviewStudyCard(shopCard.name,shopCard.ru,shopStudyArt(shopCard),SHOP_AUDIO + shopCard.clip + '.mp3')
+    : reviewStudyCard(word.en,word.ru,unit.ch === MARKET_CHAPTER ? marketPicture(word) : collectionArt(word),
+      unit.ch === MARKET_CHAPTER ? marketClip(word) : collectionAudio(word.id))).join('');
   return `<p class="review-intro">Один вариант уровня. При новом запуске некоторые задания могут меняться.</p>
-    ${study ? `<h2>Слова</h2><ul class="review-study">${study}</ul>` : ''}
+    ${study ? `<h2>${unit.id==='shop-phrases'?'Фразы':'Слова'}</h2><ul class="review-study">${study}</ul>` : ''}
     <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(reviewQuestion).join('')}</ol>
+    ${unit.id==='shop-dialogue' ? `<details><summary>Текст диалога</summary><ol>${SHOP_MODEL.map(([line]) => `<li lang="en">${esc(line)}</li>`).join('')}</ol></details>` : ''}
     ${unit.id === MARKET_PORTFOLIO ? '<p>В конце уровня ученики составляют две реплики о своих остановках на карте.</p>' : ''}`;
 }
 

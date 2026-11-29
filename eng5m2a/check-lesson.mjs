@@ -45,6 +45,7 @@ for (const oldSave of [null, JSON.stringify({xp:222,u:{'b-words':3},t:{'b-words'
   let requests = 0;
   const context = vm.createContext({
     LOCAL_PREVIEW:false,
+    URLSearchParams,
     location:{search:'?test'},
     localStorage:{getItem:key=>storage.get(key) ?? null,setItem:(key,value)=>storage.set(key,value)},
     navigator:{onLine:true,sendBeacon:()=>{requests++;}},

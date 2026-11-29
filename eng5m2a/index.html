@@ -959,41 +959,44 @@ const topbar=(n,total)=>`<header class="top"><div class="wrap">
     <div class="pill xp" title="Очки">${IC.bolt}${save.xp}</div>
     <button class="iconbtn" id="snd" aria-label="${muted?'Включить звук':'Выключить звук'}">${muted?IC.mute:IC.sound}</button>
   </div></header>`;
-function topEvents(){
-  document.getElementById('snd').onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-mute',muted?'1':'0')}catch(e){}home()};
+function topEvents(onMute=home){
+  document.getElementById('snd').onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-mute',muted?'1':'0')}catch(e){}onMute()};
   document.getElementById('lg').onclick=()=>{CH=null;home()};
 }
 function home(){
   if(player)player.pause();
   app.toggleAttribute('data-market', CH === MARKET_CHAPTER);
+  app.toggleAttribute('data-shop-path', CH === SHOP_CHAPTER);
   app.removeAttribute('data-shop');
-  if(CH === SHOP_ID)return renderShop();
   markShopActive(false);
   if(!CH)return chapters();
   if(CH === MARKET_CHAPTER)return marketHome();
   const list=chUnits(CH),ch=CHS.find(c=>c.id===CH);
   const newChapter=CH===LESSON_RELEASE.chapter;
   const collectionChapter=CH===COLLECTION_CHAPTER;
-  const total=list.length,doneN=list.filter(([u])=>save.u[u.id]).length;
-  const nextI=(list.find(([u])=>!save.u[u.id])||[])[1];
+  const total=list.length,doneN=list.filter(([u])=>levelStars(u.id)).length;
+  const nextI=(list.find(([u])=>!levelStars(u.id))||[])[1];
   const offs=[0,-40,-60,-30,10,45,30,-10,-45,0];
   app.innerHTML=`${topbar(doneN,total)}
   <main class="wrap">
     <button class="chback" id="back">← Все главы</button>
-    <div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
+    ${CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
+      <div class="shop-path-art">${shopScene('cover','Марта в магазине Грогу.')}</div>
+      <p class="shop-path-lead">Сначала познакомься со словами. Потом вспомни их и купи сувенир у Грогу.</p>`:
+    `<div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
       ?'Meet the museum’s curious collections. Learn 22 words, listen to Alex, sing with Tom and create your own story. Tap English for Russian help.'
       :newChapter
       ?'Урок <b>12 ноября</b>. Четыре новых уровня: слушай слова, выбирай this, these, that или those, составляй предложения и пиши множественное число.'
       :CH==='2b'
       ?'Глава <b>2b — Spidey’s birthday</b>. У Спайди день рождения и куча подарков! Назови их по-английски и научись говорить «много»: one mouse — two <b>mice</b>. В каждом уровне вернутся слова из 2a.'
-      :'Глава <b>2a — I’m from</b>. Привет! Я <b>Кот Икс</b>. Пройди уровни — и домашку по <b>Module 2a</b> напишешь сам. Половина заданий — <b>на слух</b>, нажимай ▶.'}</div></div>
+      :'Глава <b>2a — I’m from</b>. Привет! Я <b>Кот Икс</b>. Пройди уровни — и домашку по <b>Module 2a</b> напишешь сам. Половина заданий — <b>на слух</b>, нажимай ▶.'}</div></div>`}
     ${CH==='2b'&&typeof SONG2B!=='undefined'?`<button class="learnsong" id="song"><span class="sic">🎵</span><span class="t"><b>Учим песню</b>
       <small>Happy Birthday, Spidey! · Space Cats</small></span></button>`:''}
     ${newChapter?`<div class="homebtns lesson-tools"><button class="btn blue" id="lesson-words">Слова урока</button>
       <button class="btn ghost" id="song">🎵 Space Cats</button><p id="space-error" role="status" hidden></p></div>`:''}
     ${collectionChapter?'<div class="homebtns lesson-tools"><button class="btn blue" id="collection-words">Explore the words</button><button class="btn ghost" id="collection-song">Tom’s collection · sing</button><button class="btn ghost" id="collection-writing">Create my story</button></div>':''}
     <div class="path">${list.map(([u,i],j)=>{
-      const st=save.u[u.id]||0;
+      const st=levelStars(u.id);
       return `<div class="unit" style="transform:translateX(${offs[j%offs.length]}px);--c:${u.c};--cd:${u.cd}">
         ${i===nextI?'<div class="start-tag">'+(j===0?'Начать':'Дальше')+'</div>':''}
         <button class="node ${st?'done':''} ${i===nextI?'next':''}" data-u="${i}" aria-label="${u.name}">${IC[u.ic]}</button>
@@ -1016,31 +1019,32 @@ function home(){
   app.querySelectorAll('.node').forEach(b=>b.onclick=()=>{sTap();const i=+b.dataset.u;save.pupil?intro(i):askName(()=>intro(i))});
   document.getElementById('mine').onclick=()=>{sTap();save.pupil?mine():askName(mine)};
   // стирает только эту главу: звёзды другой главы и очки остаются
-  document.getElementById('reset').onclick=()=>yesNo(`Стереть звёзды главы ${ch.label||ch.id}?`,'Стереть',()=>{list.forEach(([u])=>{delete save.u[u.id];if(save.t)delete save.t[u.id]});store();home()});
+  document.getElementById('reset').onclick=()=>yesNo(`Стереть звёзды главы ${ch.label||ch.id}?`,'Стереть',()=>{list.forEach(([u])=>{delete save.u[u.id];if(save.t)delete save.t[u.id]});if(CH===SHOP_CHAPTER&&save.pupil&&save.shopPractice)delete save.shopPractice[save.pupil.id];store();home()});
   flush();syncLessonState();window.scrollTo(0,0);
 }
-function chapterCard(chapter, done, total, {id, started = done > 0} = {}) {
-  const target = id ? `id="${id}"` : `data-c="${chapter.id}"`;
-  const action = done === total ? 'Повторить' : started ? 'Продолжить' : 'Начать';
+function levelStars(id) {
+  return id===SHOP_ID ? shopProgress()?.completed?.stars || 0 : save.u[id] || 0;
+}
+function chapterCard(chapter, done, total) {
+  const action = done === total ? 'Повторить' : done ? 'Продолжить' : 'Начать';
   const label = chapter.label || chapter.id;
-  return `<button class="chbtn" ${target} style="--c:${chapter.c};--cd:${chapter.cd}">
+  return `<button class="chbtn" data-c="${chapter.id}" style="--c:${chapter.c};--cd:${chapter.cd}">
     <span class="big${label.length > 2 ? ' wide' : ''}">${label}</span>
     <span class="t"><b>${chapter.title}${chapter.release ? ' ' + newLessonBadge(chapter.release) : ''}</b>
     <small>${esc(chapter.sub)}</small><span class="pr">${IC.star}${done} из ${total} · ${action}</span></span></button>`;
 }
 function chapters(){
-  app.innerHTML=`${topbar(UNITS.filter(u=>save.u[u.id]).length+(shopProgress()?.completed?1:0),UNITS.length+1)}
+  app.innerHTML=`${topbar(UNITS.filter(u=>levelStars(u.id)).length,UNITS.length)}
   <main class="wrap">
     <div class="hello">${pic('hi')}<div class="bubble">Новые уроки — <b>сверху</b>. Выбирай нужную тему.</div></div>
-    <div class="chs">${shopCard()}${CHS.map(c=>{
+    <div class="chs">${CHS.map(c=>{
       const units=chUnits(c.id);
-      return chapterCard(c,units.filter(([u])=>save.u[u.id]).length,units.length);
+      return chapterCard(c,units.filter(([u])=>levelStars(u.id)).length,units.length);
     }).join('')}</div>
     <div class="homebtns"><button class="btn blue" id="mine">Мой результат для учителя</button></div>
     <div style="height:40px"></div>
   </main>`;
   topEvents();
-  document.getElementById('open-shop').onclick=openShop;
   app.querySelectorAll('.chbtn[data-c]').forEach(b=>b.onclick=()=>{sTap();
     openLessonChapter(b.dataset.c)});
   document.getElementById('mine').onclick=()=>{sTap();save.pupil?mine():askName(mine)};
@@ -1158,6 +1162,7 @@ function songScreen(keep){
 
 function intro(i){
   const u=UNITS[i];
+  if(u.ch===SHOP_CHAPTER)return lesson(i);
   if(u.id==='c17-write')return collectionStory();
   if(u.ch===COLLECTION_CHAPTER && u.id!=='c17-phrases' && u.vocabulary)return lesson(i);
   app.innerHTML=`
@@ -1179,7 +1184,9 @@ function intro(i){
 
 let L;
 function lesson(i){
-  const u=UNITS[i],qs=u.make();CH=u.ch;
+  const u=UNITS[i];CH=u.ch;
+  if(u.id===SHOP_ID)return openShop();
+  const qs=u.make();
   L={u,i,queue:qs,total:qs.filter(q=>q.type!=='discover').length,ok:0,mist:0,hearts:u.boss?3:null,combo:0,best:0,bad:0,t0:Date.now(),wrong:[],seen:new Set()};
   ask();
   if(u.boss)setTimeout(()=>{if(L&&L.u.boss&&document.getElementById('chk'))
@@ -1189,6 +1196,7 @@ function ask(){
   if(player)player.pause();
   if(!L.queue.length)return finish();
   const q=L.q=L.queue[0],market=L.u.ch===MARKET_CHAPTER;
+  if(q.shopCard)return shopDiscover(q);
   app.toggleAttribute('data-market', market);
   if(q.type==='discover')return market?marketDiscover(q):collectionDiscovery(q);
   L.ans=q.type==='build'?[]:null;L.hintShown=false;L.locked=false;
@@ -1204,7 +1212,9 @@ function ask(){
   if(q.show)body+=q.show;
   if(q.img)body+=`<div class="introscene"><img src="${q.img}" alt="" style="aspect-ratio:16/9" onerror="this.style.display='none'"></div>`;
   if(q.ru)body+=`<p class="ru">${esc(q.ru)}</p>`;
-  if(q.marketPictures){
+  if(q.shopPictures){
+    body+=`<div class="picopts shop-options">${q.opts.map((name,i)=>`<button class="picopt" data-o="${i}" aria-label="Картинка ${i+1}">${shopStudyArt(SHOP_WORDS.find(card=>card.name===name))}<span>${i+1}</span></button>`).join('')}</div>`;
+  }else if(q.marketPictures){
     body+=marketPictureChoices(q);
   }else if(q.type==='choice'&&q.visualOptions){
     body+=collectionPictureOptions(q);
@@ -1253,7 +1263,7 @@ function ask(){
   collectionExerciseEvents();
   if(market)marketExercise(q);
   if(q.type==='choice'){
-    const sel=q.pics||q.emo?'.picopt':'.opt';
+    const sel=q.pics||q.emo||q.shopPictures?'.picopt':'.opt';
     app.querySelectorAll(sel).forEach(b=>b.onclick=()=>{sTap();L.ans=+b.dataset.o;app.querySelectorAll(sel).forEach(o=>o.classList.toggle('sel',o===b));ready()});
   }else if(q.type==='build'){
     app.querySelectorAll('.bank .tile').forEach(b=>b.onclick=()=>{sTap();L.ans.push(+b.dataset.t);b.classList.add('used');drawLine()});
@@ -1311,14 +1321,14 @@ function check(){
     if(L.bad>=3)joke='Не переживай, это всего лишь двойка будет, если ты не соберёшься 😼';
     else if(Math.random()<.5){joke='Черемша сочувствует. Попробуй ещё!';cherPic=pic('cherSad','ph wobble')}
   }
-  if(market){
+  if(market||L.u.ch===SHOP_CHAPTER){
     cherPic='';
     joke=good?'':'Это задание вернётся в конце.';
   }
   if(L.u.ch===COLLECTION_CHAPTER)joke=good?'Another discovery for the museum!':'Take your time. This word will come back.';
   const praise=pick(L.u.ch===COLLECTION_CHAPTER?['Well done!','Correct!','Great work!']:['Отлично!','Верно!','Супер!','Точно!','Так держать!']);
   sh.className='sheet '+(good?'ok':'bad');
-  sh.innerHTML=`<div class="wrap"><div class="row">${market?'':cherPic||pic(face,fcls)}<div style="flex:1">
+  sh.innerHTML=`<div class="wrap"><div class="row">${market||L.u.ch===SHOP_CHAPTER?'':cherPic||pic(face,fcls)}<div style="flex:1">
     <h3>${good?IC.check+praise:IC.cross+(L.u.ch===COLLECTION_CHAPTER?'Try again':'Почти!')}</h3>
     ${joke?`<p class="joke">${joke}</p>`:''}
     <p class="why">${good?q.why:`${L.u.ch===COLLECTION_CHAPTER?'Answer':'Правильно'}: <b>${rightText()}</b>.<br>${q.why}`}</p>
@@ -1426,9 +1436,8 @@ async function askName(next){
 function mine(){
   app.removeAttribute('data-market');
   app.removeAttribute('data-shop');
-  const shop=shopProgress()?.completed;
   const orderedUnits=CHS.flatMap(c=>chUnits(c.id).map(([u])=>u));
-  const t=save.t||{},doneN=UNITS.filter(u=>save.u[u.id]).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
+  const t=save.t||{},doneN=UNITS.filter(u=>levelStars(u.id)).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
   const waiting=(save.queue||[]).length;
   const d=ms=>{const x=new Date(ms);return x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
   app.innerHTML=`<div class="wrap"><div class="lbar"><button class="iconbtn" id="x" aria-label="На карту">${IC.close}</button></div>
@@ -1436,10 +1445,9 @@ function mine(){
     <div class="cert">
       <div class="who">${pic(boss?'win':'hi')}<div><div class="nm">${esc((save.pupil||{}).name||'')}</div><div class="cl">5Б · Meow English · Module 2a–2d</div>
         <button class="hintbtn" id="cn" style="padding:2px 0;margin:0;font-size:14px">Это не я</button></div></div>
-      <ul><li class="chhead" lang="en">At the Shop</li>
-        <li><span class="nm2">Покупка сувенира</span><span class="${shop?'st':'no'}">${shop?'★'.repeat(shop.stars):'не пройден'}</span></li>${orderedUnits.map((u,i)=>{const st=save.u[u.id]||0;return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
+      <ul>${orderedUnits.map((u,i)=>{const st=levelStars(u.id);return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
         ${st?`<span class="st">${[1,2,3].map(k=>`<span style="color:${k<=st?'var(--gold)':'var(--line)'}">${IC.star}</span>`).join('')}</span><span class="tm">${t[u.id]?d(t[u.id]):''}</span>`:'<span class="no">не пройден</span>'}</li>`}).join('')}</ul>
-      <div class="sum"><span>Пройдено: ${doneN+(shop?1:0)} из ${UNITS.length+1}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
+      <div class="sum"><span>Пройдено: ${doneN} из ${UNITS.length}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
       <div class="sum" style="margin-top:6px"><span>Очки</span><span style="color:var(--gold-d);display:flex;align-items:center;gap:4px">${IC.bolt}${save.xp}</span></div>
       <div class="now">Экран открыт: ${d(Date.now())}</div>
     </div>
@@ -1475,9 +1483,9 @@ if (teacherTest) {
   if (window.parent !== window) window.parent.postMessage({meowPreview:location.href}, '*');
 }
 else {
-  resumeShop();
   flush();
-  home();
+  if(resumeShop())renderShop();
+  else home();
 }
 </script>
 </body>
