@@ -839,10 +839,11 @@ const CHS=[
 
 // ====== сохранение (только в этом браузере) ======
 const TEST=/[?&]test\b/.test(location.search);
+const teacherTest = TEST && new URLSearchParams(location.search).get('teacher') === '1';
 const GAME='eng5m2a';
 const API=LOCAL_PREVIEW ? location.origin+'/igra-api' : 'https://igra5b.evdolex.workers.dev';   // Worker учителя
 const SEND_KEY='spidey5b-2026-open';              // не секрет: фильтр от ботов
-const KEY=TEST?'spidey-5b-test':'spidey-5b-v1';
+const KEY=teacherTest?'spidey-5b-teacher-test':TEST?'spidey-5b-test':'spidey-5b-v1';
 let save={xp:0,u:{},t:{},pupil:null,roster:null,queue:[]};
 try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -1465,10 +1466,14 @@ addEventListener('keydown',e=>{
 <script src="collections-learning.js?v=phrase-cards-1"></script>
 <script src="market.js"></script>
 <script src="at-the-shop.js"></script>
+<script src="teacher-preview.js"></script>
 <script>
-resumeShop();
-flush();
-home();
+if (teacherTest) openTeacherPreview();
+else {
+  resumeShop();
+  flush();
+  home();
+}
 </script>
 </body>
 </html>

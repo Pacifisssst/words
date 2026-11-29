@@ -47,13 +47,17 @@ function resumeShop() {
   } catch {}
 }
 
-function openShop() {
+function newShopRun() {
+  return {step:1, started:Date.now(), mistakes:0};
+}
+
+function openShop({restart = false} = {}) {
   const open = () => {
     const progress = shopProgress() || {};
     save.shopPractice ||= {};
     save.shopPractice[save.pupil.id] = {
       ...progress,
-      run: progress.run || {step:1, started:Date.now(), mistakes:0}
+      run: restart ? newShopRun() : progress.run || newShopRun()
     };
     CH = SHOP_ID;
     markShopActive(true);
@@ -268,7 +272,7 @@ function renderShop() {
   });
   on('shop-finish', finishShop);
   on('shop-repeat', () => {
-    shopProgress().run = {step:1, started:Date.now(), mistakes:0};
+    shopProgress().run = newShopRun();
     updateShop();
   });
   app.querySelectorAll('[data-shop-audio]').forEach(button => {
