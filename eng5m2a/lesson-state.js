@@ -16,8 +16,8 @@ function hasSeenLesson(release) {
   return !!(save.pupil && lessonSeen[save.pupil.id]?.[release]);
 }
 
-function newLessonBadge(release) {
-  return `<span class="new-badge" data-release="${release}"${hasSeenLesson(release) ? ' hidden' : ''}>New</span>`;
+function newLessonBadge(release, label = 'New') {
+  return `<span class="new-badge" data-release="${release}"${hasSeenLesson(release) ? ' hidden' : ''}>${label}</span>`;
 }
 
 function saveSeenLesson(release) {

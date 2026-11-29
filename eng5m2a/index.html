@@ -363,6 +363,7 @@ body{background:var(--bg)}
 </style>
 <link rel="stylesheet" href="collections.css?v=phrase-cards-1">
 <link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="at-the-shop.css">
 </head>
 <body>
 <div id="app"></div>
@@ -961,6 +962,9 @@ function topEvents(){
 function home(){
   if(player)player.pause();
   app.toggleAttribute('data-market', CH === MARKET_CHAPTER);
+  app.removeAttribute('data-shop');
+  if(CH === SHOP_ID)return renderShop();
+  markShopActive(false);
   if(!CH)return chapters();
   if(CH === MARKET_CHAPTER)return marketHome();
   const list=chUnits(CH),ch=CHS.find(c=>c.id===CH);
@@ -1012,10 +1016,10 @@ function home(){
   flush();syncLessonState();window.scrollTo(0,0);
 }
 function chapters(){
-  app.innerHTML=`${topbar(UNITS.filter(u=>save.u[u.id]).length,UNITS.length)}
+  app.innerHTML=`${topbar(UNITS.filter(u=>save.u[u.id]).length+(shopProgress()?.completed?1:0),UNITS.length+1)}
   <main class="wrap">
     <div class="hello">${pic('hi')}<div class="bubble">Новые уроки — <b>сверху</b>. Выбирай нужную тему.</div></div>
-    <div class="chs">${CHS.map(c=>{const l=chUnits(c.id),n=l.filter(([u])=>save.u[u.id]).length;
+    <div class="chs">${shopCard()}${CHS.map(c=>{const l=chUnits(c.id),n=l.filter(([u])=>save.u[u.id]).length;
       return `<button class="chbtn" data-c="${c.id}" style="--c:${c.c};--cd:${c.cd}"><span class="big">${c.label||c.id}</span>
         <span class="t"><b>${c.title}${c.release?' '+newLessonBadge(c.release):''}</b><small>${esc(c.sub)}</small>
         <span class="pr">${IC.star}${n} из ${l.length} · ${n===l.length?'Повторить':n?'Продолжить':'Начать'}</span></span></button>`}).join('')}</div>
@@ -1023,7 +1027,8 @@ function chapters(){
     <div style="height:40px"></div>
   </main>`;
   topEvents();
-  app.querySelectorAll('.chbtn').forEach(b=>b.onclick=()=>{sTap();
+  document.getElementById('open-shop').onclick=openShop;
+  app.querySelectorAll('.chbtn[data-c]').forEach(b=>b.onclick=()=>{sTap();
     openLessonChapter(b.dataset.c)});
   document.getElementById('mine').onclick=()=>{sTap();save.pupil?mine():askName(mine)};
   flush();syncLessonState();window.scrollTo(0,0);
@@ -1407,6 +1412,8 @@ async function askName(next){
 
 function mine(){
   app.removeAttribute('data-market');
+  app.removeAttribute('data-shop');
+  const shop=shopProgress()?.completed;
   const orderedUnits=CHS.flatMap(c=>chUnits(c.id).map(([u])=>u));
   const t=save.t||{},doneN=UNITS.filter(u=>save.u[u.id]).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
   const waiting=(save.queue||[]).length;
@@ -1416,9 +1423,10 @@ function mine(){
     <div class="cert">
       <div class="who">${pic(boss?'win':'hi')}<div><div class="nm">${esc((save.pupil||{}).name||'')}</div><div class="cl">5Б · Meow English · Module 2a–2d</div>
         <button class="hintbtn" id="cn" style="padding:2px 0;margin:0;font-size:14px">Это не я</button></div></div>
-      <ul>${orderedUnits.map((u,i)=>{const st=save.u[u.id]||0;return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
+      <ul><li class="chhead" lang="en">At the Shop</li>
+        <li><span class="nm2">Покупка сувенира</span><span class="${shop?'st':'no'}">${shop?'★'.repeat(shop.stars):'не пройден'}</span></li>${orderedUnits.map((u,i)=>{const st=save.u[u.id]||0;return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
         ${st?`<span class="st">${[1,2,3].map(k=>`<span style="color:${k<=st?'var(--gold)':'var(--line)'}">${IC.star}</span>`).join('')}</span><span class="tm">${t[u.id]?d(t[u.id]):''}</span>`:'<span class="no">не пройден</span>'}</li>`}).join('')}</ul>
-      <div class="sum"><span>Пройдено: ${doneN} из ${UNITS.length}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
+      <div class="sum"><span>Пройдено: ${doneN+(shop?1:0)} из ${UNITS.length+1}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
       <div class="sum" style="margin-top:6px"><span>Очки</span><span style="color:var(--gold-d);display:flex;align-items:center;gap:4px">${IC.bolt}${save.xp}</span></div>
       <div class="now">Экран открыт: ${d(Date.now())}</div>
     </div>
@@ -1446,7 +1454,9 @@ addEventListener('keydown',e=>{
 <script src="tom-collection.js"></script>
 <script src="collections-learning.js?v=phrase-cards-1"></script>
 <script src="market.js"></script>
+<script src="at-the-shop.js"></script>
 <script>
+resumeShop();
 flush();
 home();
 </script>
