@@ -19,16 +19,6 @@
 [data-shop] .chback, [data-shop] .iconbtn { min-height: 44px; }
 [data-shop] .chback { color: #234b44; }
 
-.shop-card.chbtn {
-  min-height: 132px;
-  display: grid;
-  grid-template-columns: minmax(100px, 41%) minmax(0, 1fr);
-  gap: 15px;
-  padding: 8px 14px 8px 8px;
-  background: #173a3b;
-  border: 1px solid #315453;
-}
-
 .shop-scene {
   position: relative;
   display: block;
@@ -52,12 +42,6 @@
 }
 
 .shop-scene-success .shop-clerk { left: 12%; bottom: 54%; width: 37%; }
-.shop-card .shop-scene { border-radius: 14px; }
-.shop-card .shop-clerk { left: 6%; width: 43%; }
-
-.shop-card .t { padding-block: 6px; }
-.shop-card .new-badge { margin-top: 6px; background: #ffd68e; color: #163132; }
-.shop-card .pr { color: #ffe1a9; }
 
 .shop-wrap { padding-bottom: 40px; }
 
@@ -189,10 +173,9 @@
 
 .shop-feedback { color: #654315; font-weight: 750; }
 .shop-feedback:empty { display: none; }
-[data-shop] :focus-visible, .shop-card:focus-visible { outline: 3px solid #a15d22; outline-offset: 3px; }
+[data-shop] :focus-visible { outline: 3px solid #a15d22; outline-offset: 3px; }
 
 @media (max-width: 360px) {
-  .shop-card.chbtn { gap: 10px; padding-right: 9px; }
   .shop-content { gap: 12px; }
   [data-shop] .top .wrap { gap: 7px; }
   [data-shop] .top .logo { font-size: 18px; }

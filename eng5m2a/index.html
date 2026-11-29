@@ -289,12 +289,13 @@ body{background:var(--bg)}
   background:var(--c);box-shadow:0 6px 0 var(--cd);transition:transform .08s,box-shadow .08s}
 .chbtn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--cd)}
 .chbtn .big{font-size:40px;font-weight:900;line-height:1;flex:none;width:68px;height:68px;border-radius:18px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.chbtn .big.wide{font-size:30px}
 .chbtn .t{flex:1;min-width:0}.chbtn .t b{display:block;font-size:24px;line-height:1.15}
 .chbtn .t small{display:block;font-size:14px;opacity:.92;margin-top:4px;font-weight:700}
 .chbtn .pr{display:flex;align-items:center;gap:4px;font-size:15px;margin-top:8px;font-weight:900}.chbtn .pr .ic{width:18px;height:18px}
 .chback{display:inline-flex;align-items:center;gap:6px;color:var(--web);font-weight:900;font-size:16px;padding:12px 0 0}
 .cert li.chhead{display:block;font-size:13px;color:var(--ink2);font-weight:900;text-transform:uppercase;letter-spacing:.05em;padding:10px 2px 4px;border-bottom:2px solid var(--line)}
-@media (max-width:380px){.chbtn .t b{font-size:21px}.chbtn .big{width:56px;height:56px;font-size:32px}}
+@media (max-width:380px){.chbtn .t b{font-size:21px}.chbtn .big{width:56px;height:56px;font-size:32px}.chbtn .big.wide{font-size:25px}}
 @media (max-width:380px){.play{width:96px;height:96px}.picopt span{font-size:14px}.gapline{font-size:21px}}
 /* глава 2b: «Учим песню» — как экран стиха в poem5 */
 .learnsong{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:4px 0 18px;border-radius:20px;color:#fff;
@@ -1015,14 +1016,23 @@ function home(){
   document.getElementById('reset').onclick=()=>yesNo(`Стереть звёзды главы ${ch.label||ch.id}?`,'Стереть',()=>{list.forEach(([u])=>{delete save.u[u.id];if(save.t)delete save.t[u.id]});store();home()});
   flush();syncLessonState();window.scrollTo(0,0);
 }
+function chapterCard(chapter, done, total, {id, started = done > 0} = {}) {
+  const target = id ? `id="${id}"` : `data-c="${chapter.id}"`;
+  const action = done === total ? 'Повторить' : started ? 'Продолжить' : 'Начать';
+  const label = chapter.label || chapter.id;
+  return `<button class="chbtn" ${target} style="--c:${chapter.c};--cd:${chapter.cd}">
+    <span class="big${label.length > 2 ? ' wide' : ''}">${label}</span>
+    <span class="t"><b>${chapter.title}${chapter.release ? ' ' + newLessonBadge(chapter.release) : ''}</b>
+    <small>${esc(chapter.sub)}</small><span class="pr">${IC.star}${done} из ${total} · ${action}</span></span></button>`;
+}
 function chapters(){
   app.innerHTML=`${topbar(UNITS.filter(u=>save.u[u.id]).length+(shopProgress()?.completed?1:0),UNITS.length+1)}
   <main class="wrap">
     <div class="hello">${pic('hi')}<div class="bubble">Новые уроки — <b>сверху</b>. Выбирай нужную тему.</div></div>
-    <div class="chs">${shopCard()}${CHS.map(c=>{const l=chUnits(c.id),n=l.filter(([u])=>save.u[u.id]).length;
-      return `<button class="chbtn" data-c="${c.id}" style="--c:${c.c};--cd:${c.cd}"><span class="big">${c.label||c.id}</span>
-        <span class="t"><b>${c.title}${c.release?' '+newLessonBadge(c.release):''}</b><small>${esc(c.sub)}</small>
-        <span class="pr">${IC.star}${n} из ${l.length} · ${n===l.length?'Повторить':n?'Продолжить':'Начать'}</span></span></button>`}).join('')}</div>
+    <div class="chs">${shopCard()}${CHS.map(c=>{
+      const units=chUnits(c.id);
+      return chapterCard(c,units.filter(([u])=>save.u[u.id]).length,units.length);
+    }).join('')}</div>
     <div class="homebtns"><button class="btn blue" id="mine">Мой результат для учителя</button></div>
     <div style="height:40px"></div>
   </main>`;

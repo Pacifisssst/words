@@ -5,6 +5,10 @@ const SHOP_ACTIVE = KEY + '-shop-active';
 const SHOP_IMAGE = 'img/at-the-shop/';
 const SHOP_AUDIO = 'audio/at-the-shop/';
 const SHOP_TITLE = 'At the Shop';
+const SHOP_CARD = {
+  label:'2d+', title:SHOP_TITLE, sub:'26 ноября · с. 42 · цена, количество и итог',
+  c:'#173a3b', cd:'#0e2729', release:SHOP_RELEASE
+};
 const SHOP_BELL = {id:'bell', name:'bell', plural:'bells', ru:'колокольчик', price:6};
 const SHOP_STOCK = [
   {id:'doll', name:'doll', plural:'dolls', ru:'кукла', price:6},
@@ -67,13 +71,8 @@ function openShop() {
 
 function shopCard() {
   const progress = shopProgress();
-  const action = progress?.completed ? 'Пройдено · Повторить' : progress ? 'Продолжить' : 'Начать';
-  return `<button class="chbtn shop-card" id="open-shop" style="--c:#173a3b;--cd:#0e2729">
-    ${shopScene('cover')}
-    <span class="t"><b lang="en">${SHOP_TITLE}</b>
-      ${newLessonBadge(SHOP_RELEASE, 'Новый уровень')}
-      <small>26 ноября · с. 42 · 5 минут</small><span class="pr">${action}</span>
-    </span></button>`;
+  return chapterCard(SHOP_CARD, Number(Boolean(progress?.completed)), 1,
+    {id:'open-shop', started:Boolean(progress)});
 }
 
 function shopPhoto(id, alt = '') {
