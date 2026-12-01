@@ -57,8 +57,8 @@ function reviewOptionArt(question, value) {
   return '';
 }
 
-function reviewQuestion(question) {
-  const prompt = fmt(question.gap || question.prompt || '');
+function reviewQuestion(question, explain) {
+  const prompt = question.letterPattern ? pc2WordPattern(question.prompt) : fmt(question.gap || question.prompt || '');
   const options = question.opts || question.tiles;
   const audio = question.audio || question.media || (question.say && marketClip(question.say));
   const answer = question.opts
@@ -70,7 +70,7 @@ function reviewQuestion(question) {
     ${reviewAudio(audio)}
     ${options ? `<div class="review-options">${options.map(item =>
       `<div>${reviewOptionArt(question,item)}<span>${esc(reviewOption(question,item))}</span></div>`).join('')}</div>` : ''}
-    ${answer ? `<p class="review-answer" hidden><b>Ответ:</b> ${esc(answer)}</p>` : ''}</li>`;
+    ${answer ? `<p class="review-answer" hidden><b>Ответ:</b> ${esc(answer)}${explain ? '<br>'+question.why : ''}</p>` : ''}</li>`;
 }
 
 function reviewUnit(unit) {
@@ -82,9 +82,10 @@ function reviewUnit(unit) {
     ? reviewStudyCard(shopCard.name,shopCard.ru,shopStudyArt(shopCard),SHOP_AUDIO + shopCard.clip + '.mp3')
     : reviewStudyCard(word.en,word.ru,unit.ch === MARKET_CHAPTER ? marketPicture(word) : collectionArt(word),
       unit.ch === MARKET_CHAPTER ? marketClip(word) : collectionAudio(word.id))).join('');
-  return `<p class="review-intro">Один вариант уровня. При новом запуске некоторые задания могут меняться.</p>
+  const pc2 = unit.ch === PC2_CHAPTER;
+  return `<p class="review-intro">${pc2 ? 'Страница 44 · упражнение '+unit.exercise : 'Один вариант уровня. При новом запуске некоторые задания могут меняться.'}</p>
     ${study ? `<h2>${unit.id==='shop-phrases'?'Фразы':'Слова'}</h2><ul class="review-study">${study}</ul>` : ''}
-    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(reviewQuestion).join('')}</ol>
+    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(question => reviewQuestion(question,pc2)).join('')}</ol>
     ${unit.id==='shop-dialogue' ? `<details><summary>Текст диалога</summary><ol>${SHOP_MODEL.map(([line]) => `<li lang="en">${esc(line)}</li>`).join('')}</ol></details>` : ''}
     ${unit.id === MARKET_PORTFOLIO ? '<p>В конце уровня ученики составляют две реплики о своих остановках на карте.</p>' : ''}`;
 }

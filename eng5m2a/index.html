@@ -365,6 +365,7 @@ body{background:var(--bg)}
 <link rel="stylesheet" href="collections.css?v=phrase-cards-1">
 <link rel="stylesheet" href="market.css">
 <link rel="stylesheet" href="at-the-shop.css">
+<link rel="stylesheet" href="progress-check-2.css">
 <link rel="stylesheet" href="teacher-preview.css">
 </head>
 <body>
@@ -967,6 +968,7 @@ function home(){
   if(player)player.pause();
   app.toggleAttribute('data-market', CH === MARKET_CHAPTER);
   app.toggleAttribute('data-shop-path', CH === SHOP_CHAPTER);
+  app.toggleAttribute('data-pc2-path', CH === PC2_CHAPTER);
   app.removeAttribute('data-shop');
   markShopActive(false);
   if(!CH)return chapters();
@@ -980,7 +982,7 @@ function home(){
   app.innerHTML=`${topbar(doneN,total)}
   <main class="wrap">
     <button class="chback" id="back">← Все главы</button>
-    ${CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
+    ${CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
       <div class="shop-path-art">${shopScene('cover','Марта в магазине Грогу.')}</div>
       <p class="shop-path-lead">Сначала познакомься со словами. Потом вспомни их и купи сувенир у Грогу.</p>`:
     `<div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
@@ -1162,6 +1164,7 @@ function songScreen(keep){
 
 function intro(i){
   const u=UNITS[i];
+  if(u.ch===PC2_CHAPTER)return pc2Intro(i);
   if(u.ch===SHOP_CHAPTER)return lesson(i);
   if(u.id==='c17-write')return collectionStory();
   if(u.ch===COLLECTION_CHAPTER && u.id!=='c17-phrases' && u.vocabulary)return lesson(i);
@@ -1208,6 +1211,7 @@ function ask(){
   if(q.audio)body+=`<div class="listen"><button class="play" id="pl" aria-label="Слушать">${IC.playic}</button>
     <button class="again" id="ag">${IC.waveic} послушать ещё раз</button>${q.transcript?'<button class="again" id="slow">Медленно</button>':''}</div>`;
   if(q.gap)body+=`<p class="gapline">${fmt(q.gap)}</p>`;
+  else if(q.letterPattern)body+=pc2WordPattern(q.prompt);
   else body+=`<p class="prompt">${q.promptRu?collectionHelp(q.prompt,q.promptRu):fmt(q.prompt)}</p>`;
   if(q.show)body+=q.show;
   if(q.img)body+=`<div class="introscene"><img src="${q.img}" alt="" style="aspect-ratio:16/9" onerror="this.style.display='none'"></div>`;
@@ -1229,8 +1233,8 @@ function ask(){
   }else if(q.say){
     body+=marketSpeakRecall(q.say);
   }else{
-    body+=`<input class="tin" id="tin" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="напиши слово">
-      <p class="tinhelp">Большие буквы не важны.</p>`;
+    body+=`<input class="tin" id="tin" aria-label="${esc(q.inputNote||'Напиши ответ')}" autocapitalize="${q.matchCase?'words':'off'}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${q.inputNote?'Напиши ответ':'напиши слово'}">
+      <p class="tinhelp">${esc(q.inputNote||'Большие буквы не важны.')}</p>`;
   }
   body+=`<button class="hintbtn" id="hb">${IC.bulb}Подсказка</button><div id="hint"></div>`;
   app.innerHTML=`
@@ -1289,6 +1293,7 @@ function isRight(){
   const q=L.q;
   if(q.type==='choice')return L.ans===q.correct;
   if(q.type==='build')return q.accept.some(a=>norm(a)===norm(L.ans.map(k=>q.tiles[k]).join(' ')));
+  if(q.matchCase)return q.accept.some(a=>a===String(L.ans).trim());
   return q.accept.some(a=>norm(a)===norm(L.ans));
 }
 function rightText(){const q=L.q;return esc(q.type==='choice'?(q.pics?WK[q.opts[q.correct]].en:q.emo?W2K[q.opts[q.correct]].en:q.opts[q.correct]):q.accept[0])}
@@ -1304,14 +1309,14 @@ function testAnswer(right){
 function check(){
   if(L.locked)return;
   if(player)player.pause();
-  const q=L.q,good=isRight(),market=L.u.ch===MARKET_CHAPTER;L.locked=true;
+  const q=L.q,good=isRight(),market=L.u.ch===MARKET_CHAPTER,pc2=L.u.ch===PC2_CHAPTER;L.locked=true;
   document.getElementById('market-recording')?.pause();
   const sh=document.getElementById('sh');
   L.queue.shift();
   if(!L.seen.has(q)){L.seen.add(q);if(!good&&q.qid)L.wrong.push(q.qid)}
   let face=good?'yes':'oops',fcls=good?'jump':'wobble',joke='',cherPic='';
   if(good){L.ok++;L.combo++;L.bad=0;L.best=Math.max(L.best,L.combo);
-    if(!market&&(L.combo===6||L.combo===7)){s67();face='six7';fcls='six7';joke='Сикс-севен подряд! 🤷 Засчитано.'}
+    if(!market&&!pc2&&(L.combo===6||L.combo===7)){s67();face='six7';fcls='six7';joke='Сикс-севен подряд! 🤷 Засчитано.'}
     else if(L.combo>=3)sCombo(L.combo);else sGood();
   }else{
     L.mist++;L.combo=0;L.bad++;sBad();
@@ -1321,7 +1326,7 @@ function check(){
     if(L.bad>=3)joke='Не переживай, это всего лишь двойка будет, если ты не соберёшься 😼';
     else if(Math.random()<.5){joke='Черемша сочувствует. Попробуй ещё!';cherPic=pic('cherSad','ph wobble')}
   }
-  if(market||L.u.ch===SHOP_CHAPTER){
+  if(market||pc2||L.u.ch===SHOP_CHAPTER){
     cherPic='';
     joke=good?'':'Это задание вернётся в конце.';
   }
@@ -1382,12 +1387,13 @@ function finish(){
   <div class="bottom"><div class="wrap" style="display:flex;flex-direction:column;gap:12px">
     ${L.u.boss?(L.u.id==='boss'?'<a class="btn songbtn" href="../5m2a/5b/" style="text-align:center;text-decoration:none">🎵 Слушать песню Spidey</a>':'')+'<button class="btn blue" id="mn">Мой результат для учителя</button>':''}
     <button class="btn" id="hm">Продолжить</button></div></div>`;
-  document.getElementById('hm').onclick=home;
+  let celebration;
+  document.getElementById('hm').onclick=()=>{celebration?.remove();home()};
   collectionFinishLabels();
   const mn=document.getElementById('mn');if(mn)mn.onclick=mine;
   if(market)sWin();
   else if(L.u.boss){sSong();confetti();setTimeout(confetti,1600);setTimeout(confetti,3400)}
-  else{sWin();confetti()}
+  else{sWin();if(L.u.ch===PC2_CHAPTER)celebration=confetti();else confetti()}
 }
 function confetti(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1395,8 +1401,9 @@ function confetti(){
   const x=c.getContext('2d'),W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;
   const cols=['#e23636','#1f3a93','#ffbf1f','#3fbf2a','#1fa8f0','#ff5a8a'];
   const P=Array.from({length:140},()=>({x:W/2,y:H*.35,vx:(Math.random()-.5)*W*.03,vy:-Math.random()*H*.03-H*.008,r:Math.random()*6+4,c:pick(cols),a:Math.random()*6,s:(Math.random()-.5)*.3}));
-  let f=0;(function tick(){x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=H*.0009;p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2*devicePixelRatio/1.5,p.r*devicePixelRatio/1.5);x.restore()});
+  let f=0;(function tick(){if(!c.isConnected)return;x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=H*.0009;p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2*devicePixelRatio/1.5,p.r*devicePixelRatio/1.5);x.restore()});
     if(++f<160)requestAnimationFrame(tick);else c.remove()})();
+  return c;
 }
 
 // ====== кто ты (код из сообщения родителям) ======
@@ -1476,6 +1483,7 @@ addEventListener('keydown',e=>{
 <script src="collections-learning.js?v=phrase-cards-1"></script>
 <script src="market.js"></script>
 <script src="at-the-shop.js"></script>
+<script src="progress-check-2.js"></script>
 <script src="teacher-preview.js"></script>
 <script>
 if (teacherTest) {
