@@ -1,0 +1,597 @@
+{
+ "version": 2,
+ "mission": {
+  "title": "Миссия на сегодня (~4 мин)",
+  "subtitle": "Повторение слов · живой Fortnite · короткая грамматика",
+  "activeVideoId": "u2-video",
+  "activeGrammarId": "u2-grammar",
+  "srsLimit": 6,
+  "srsSeedIds": [28, 29, 30, 31, 32, 33, 34, 35],
+  "migratedMasterySeedIds": [16, 17, 18, 19, 20, 21, 22, 23]
+ },
+ "vocabUnits": [
+  {
+   "id": "fortnite2",
+   "name": "Fortnite: слова урока 2",
+   "skill": "Fortnite L2",
+   "theme": "8 ключевых фраз из клипов и игры.",
+   "summary": "8 фраз · слух, клипы и письмо",
+   "featured": true
+  },
+  {
+   "id": "actions",
+   "name": "Что я делаю в игре",
+   "skill": "Game actions",
+   "theme": "Запомни действия по картинкам. Расскажи, что ты делаешь в игре.",
+   "summary": "Говорить · 4 выражения"
+  },
+  {
+   "id": "opinions",
+   "name": "Почему мне нравится игра",
+   "skill": "Game opinions",
+   "theme": "Выбери фразы для рассказа о своей игре.",
+   "summary": "Говорить · 4 выражения"
+  },
+  {
+   "id": "report",
+   "name": "Слова из репортажа BBC",
+   "skill": "BBC listening",
+   "theme": "Узнай слова на слух и выбери их значение.",
+   "summary": "Понимать на слух · 4 слова"
+  },
+  {
+   "id": "music",
+   "name": "В музыкальном клубе",
+   "skill": "Listening",
+   "theme": "Слушай объявления и выбирай музыку.",
+   "summary": "4 слова · слух, фразы и письмо"
+  },
+  {
+   "id": "weekend",
+   "name": "Планы на выходные",
+   "skill": "Reading",
+   "theme": "Приглашай друзей и договаривайся о планах.",
+   "summary": "4 слова · слух, фразы и письмо"
+  },
+  {
+   "id": "city",
+   "name": "После школы",
+   "skill": "Use of English",
+   "theme": "Освой выражения для обычного разговора.",
+   "summary": "4 слова · слух, фразы и письмо"
+  },
+  {
+   "id": "time",
+   "name": "Сейчас или обычно?",
+   "skill": "Grammar",
+   "theme": "Различай привычки и события.",
+   "summary": "4 слова · слух, фразы и письмо"
+  }
+ ],
+ "srsPrompts": {
+  "28": {
+   "audioMode": "w",
+   "ru": "Мне нравится строить постройки. (форма build + -ing)",
+   "template": "I like ______ structures.",
+   "answer": "building",
+   "accept": ["building"],
+   "hint": "build + ing: после b идут u и i!",
+   "diag": "building"
+  },
+  "29": {
+   "audioMode": "p",
+   "ru": "Сквозь эту стену нельзя стрелять.",
+   "template": "You ______ through this wall.",
+   "answer": "can't shoot",
+   "accept": ["can't shoot", "cannot shoot"],
+   "hint": "нельзя = can't, стрелять = shoot (две o)",
+   "diag": "can't shoot",
+   "alt": {
+    "audioMode": "w",
+    "ru": "Мне нравится стрелять с высоты. (форма shoot + -ing)",
+    "template": "I like ______ from high ground.",
+    "answer": "shooting",
+    "accept": ["shooting"],
+    "hint": "shoot + ing (две буквы oo)",
+    "diag": "shooting"
+   }
+  },
+  "30": {
+   "audioMode": "p",
+   "ru": "Мне нравится дерево, потому что сквозь него можно видеть.",
+   "template": "I like wood because you can ______ it.",
+   "answer": "see through",
+   "accept": ["see through"],
+   "hint": "видеть = see, сквозь = through",
+   "diag": "see through"
+  },
+  "31": {
+   "audioMode": "p",
+   "ru": "Всегда круто занять высоту (позицию сверху).",
+   "template": "It's great to have the ______.",
+   "answer": "high ground",
+   "accept": ["high ground"],
+   "hint": "high (gh) + ground",
+   "diag": "high ground"
+  },
+  "32": {
+   "audioMode": "p",
+   "ru": "Подожди! Я могу тебя вылечить.",
+   "template": "Wait! I can ______ you.",
+   "answer": "heal",
+   "accept": ["heal", "heal a friend"],
+   "hint": "h-e-a-l (без to после can!)",
+   "diag": "heal"
+  },
+  "33": {
+   "audioMode": "p",
+   "ru": "Мы можем спрятаться на базе.",
+   "template": "We can ______ in a base.",
+   "answer": "hide",
+   "accept": ["hide"],
+   "hint": "h-i-d-e",
+   "diag": "hide"
+  },
+  "34": {
+   "audioMode": "p",
+   "ru": "Ты можешь вести машину через всю карту?",
+   "template": "Can you ______ across the map?",
+   "answer": "drive a car",
+   "accept": ["drive a car", "drive"],
+   "hint": "drive a car",
+   "diag": "drive a car"
+  },
+  "35": {
+   "audioMode": "p",
+   "ru": "Мне нравится Fortnite, потому что это захватывает.",
+   "template": "I like Fortnite ______ it's exciting.",
+   "answer": "because",
+   "accept": ["because"],
+   "hint": "b-e-c-a-u-s-e",
+   "diag": "because",
+   "alt": {
+    "audioMode": "p",
+    "ru": "Впиши название игры правильно по буквам.",
+    "template": "I like ______ because it's exciting.",
+    "answer": "Fortnite",
+    "accept": ["Fortnite", "fortnite"],
+    "hint": "Fort + nite (через t, как ночь)",
+    "diag": "Fortnite"
+   }
+  }
+ },
+ "videoLessons": [
+  {
+   "id": "u2-video",
+   "title": "Видео Fortnite (урок 2)",
+   "levelName": "Видео Fortnite · урок 2",
+   "subtitle": "3 клипа из реальной игры · слушай и собирай фразы",
+   "clips": [
+    {
+     "id": "c1",
+     "speaker": "SypherPK",
+     "title": "Кирпич и стройка (Brick & Structures)",
+     "src": "clips/clip1.mp4",
+     "poster": "clips/poster1.jpg",
+     "keyChunk": "use that brick later to build structures",
+     "keyRu": "использовать этот кирпич потом, чтобы строить постройки",
+     "transcript": "You're getting a lot of brick from this rock, and I can use that brick later to build structures, like a floor, a ramp, a wall, or a cone.",
+     "translation": "Ты добываешь много кирпича из этого камня, и я могу использовать этот кирпич потом, чтобы строить постройки: пол, рампу, стену или конус.",
+     "gloss": {
+      "you're": "ты (сейчас)",
+      "getting": "получаешь / добываешь",
+      "a": "(артикль)",
+      "lot": "много (a lot of = много)",
+      "of": "из / (чего)",
+      "brick": "кирпич",
+      "from": "из / от",
+      "this": "этот",
+      "rock": "камень / скала",
+      "and": "и",
+      "i": "я",
+      "can": "могу",
+      "use": "использовать",
+      "that": "тот / этот",
+      "later": "позже / потом",
+      "to": "чтобы",
+      "build": "строить",
+      "structures": "постройки / конструкции",
+      "like": "такие как / например",
+      "floor": "пол",
+      "ramp": "рампа / скат",
+      "wall": "стена",
+      "or": "или",
+      "cone": "конус / пирамида"
+     },
+     "challenges": [
+      {
+       "kind": "choice",
+       "prompt": "Зачем игрок добывает кирпич из камня?",
+       "hint": "Включи 0.8× и прислушайся к фразе «use that brick later to…».",
+       "options": [
+        "Чтобы потом строить постройки (пол, рампу, стену, конус)",
+        "Чтобы починить машину на карте",
+        "Чтобы вылечить напарника"
+       ],
+       "answer": 0,
+       "explain": "I can use that brick later to build structures, like a floor, a ramp, a wall, or a cone.",
+       "diag": "clip1: цель кирпича"
+      },
+      {
+       "kind": "tiles",
+       "prompt": "Собери точную фразу из клипа:",
+       "ru": "Я могу использовать этот кирпич позже, чтобы строить постройки.",
+       "target": "I can use that brick later to build structures",
+       "explain": "I can use that brick later to build structures.",
+       "diag": "clip1: фраза про постройки"
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "speaker": "Nick Eh 30",
+     "title": "Почему дерево круче в начале боя",
+     "src": "clips/clip2.mp4",
+     "poster": "clips/poster2.jpg",
+     "keyChunk": "wood you can see through — you can't shoot through it",
+     "keyRu": "сквозь дерево можно видеть — но сквозь него нельзя стрелять",
+     "transcript": "Another reason I like wood is because wood you can see through. So if you're in a base and you have a sniper, you can peek through, because enemies can't hit you through this, you can't shoot through it.",
+     "translation": "Ещё одна причина, почему мне нравится дерево: сквозь него можно видеть. Если ты на базе со снайперкой, ты можешь подглядывать сквозь щели, потому что враги не могут попасть в тебя — сквозь стену нельзя стрелять.",
+     "gloss": {
+      "another": "ещё одна / другая",
+      "reason": "причина",
+      "i": "я",
+      "like": "люблю / нравится",
+      "wood": "дерево",
+      "is": "есть / это",
+      "because": "потому что",
+      "you": "ты",
+      "can": "можешь",
+      "see": "видеть",
+      "through": "сквозь",
+      "so": "так что / поэтому",
+      "if": "если",
+      "you're": "ты (находишься)",
+      "in": "в / на",
+      "a": "(артикль)",
+      "base": "база",
+      "and": "и",
+      "have": "имеешь / у тебя есть",
+      "sniper": "снайперская винтовка",
+      "peek": "подглядывать / выглядывать",
+      "enemies": "враги",
+      "can't": "не могут / нельзя",
+      "hit": "попасть / ударить",
+      "this": "это",
+      "shoot": "стрелять",
+      "it": "его / это"
+     },
+     "challenges": [
+      {
+       "kind": "choice",
+       "prompt": "Почему Nick Eh 30 нравится дерево (wood)?",
+       "hint": "Слушай два слова с through: see through и can't shoot through.",
+       "options": [
+        "Сквозь дерево можно видеть, но враги не могут сквозь него стрелять",
+        "Дерево сильнее металла с первой секунды",
+        "В деревянной базе нельзя брать снайперку"
+       ],
+       "answer": 0,
+       "explain": "Wood you can see through... you can't shoot through it.",
+       "diag": "clip2: почему дерево"
+      },
+      {
+       "kind": "tiles",
+       "prompt": "Собери точную фразу из клипа:",
+       "ru": "Сквозь него нельзя стрелять.",
+       "target": "You can't shoot through it",
+       "explain": "You can't shoot through it. (can't + shoot без to!)",
+       "diag": "clip2: can't shoot through it"
+      }
+     ]
+    },
+    {
+     "id": "c3",
+     "speaker": "Nick Eh 30",
+     "title": "Зачем забирать высоту (High Ground)",
+     "src": "clips/clip3.mp4",
+     "poster": "clips/poster3.jpg",
+     "keyChunk": "see them when they can't see you",
+     "keyRu": "видеть их, когда они не могут видеть тебя",
+     "transcript": "You can use your camera to see them when they can't see you. So it's always great to have the high ground.",
+     "translation": "Ты можешь использовать камеру, чтобы видеть врагов, когда они тебя не видят. Поэтому всегда круто занимать высоту.",
+     "gloss": {
+      "you": "ты",
+      "can": "можешь",
+      "use": "использовать",
+      "your": "твою / свою",
+      "camera": "камера",
+      "to": "чтобы",
+      "see": "видеть",
+      "them": "их",
+      "when": "когда",
+      "they": "они",
+      "can't": "не могут",
+      "so": "поэтому",
+      "it's": "это",
+      "always": "всегда",
+      "great": "круто / отлично",
+      "have": "иметь",
+      "the": "(артикль)",
+      "high": "высокий",
+      "ground": "позиция / земля (high ground = высота)"
+     },
+     "challenges": [
+      {
+       "kind": "choice",
+       "prompt": "Какое главное преимущество даёт high ground в этом клипе?",
+       "hint": "Поймай фразу: «you can use your camera to…»",
+       "options": [
+        "Ты видишь врагов камерой, пока они не видят тебя",
+        "На высоте быстрее перезаряжается дробовик",
+        "Высоту нельзя сломать киркой"
+       ],
+       "answer": 0,
+       "explain": "You can use your camera to see them when they can't see you.",
+       "diag": "clip3: high ground"
+      },
+      {
+       "kind": "tiles",
+       "prompt": "Собери точную фразу из клипа:",
+       "ru": "Всегда круто занимать высоту.",
+       "target": "It's always great to have the high ground",
+       "explain": "It's always great to have the high ground.",
+       "diag": "clip3: high ground phrase"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "grammarLessons": [
+  {
+   "id": "u2-grammar",
+   "title": "Грамматика: can / can't + I like V-ing",
+   "levelName": "Грамматика · can/can't + V-ing",
+   "subtitle": "Короткое правило и 6 шагов от выбора до письма",
+   "ruleTitle": "Два главных правила урока 2",
+   "ruleBlocks": [
+    {
+     "badge": "1. can / can't — БЕЗ to!",
+     "lines": [
+      "✓ I can build structures. — Я могу строить постройки.",
+      "✓ You can't shoot through wood. — Сквозь дерево нельзя стрелять.",
+      "✗ I can to build — после can и can't частица to никогда не ставится!"
+     ],
+     "audio": ["p", 28]
+    },
+    {
+     "badge": "2. I like + глагол-ing (занятие)",
+     "lines": [
+      "✓ I like building bases. — Мне нравится строить базы.",
+      "✓ I like shooting from high ground. — Мне нравится стрелять с высоты.",
+      "✓ I like Fortnite because it's exciting. — because = потому что."
+     ],
+     "audio": ["p", 35]
+    },
+    {
+     "badge": "3. Ловушки правописания",
+     "lines": [
+      "build → building (сохраняем u и i)",
+      "shoot → shooting (две o)",
+      "hide → hiding · drive → driving (немая e уходит)"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "kind": "choice",
+     "prompt": "Выбери верную фразу про деревянную стену:",
+     "options": [
+      "You can't shoot through wood.",
+      "You can't to shoot through wood.",
+      "You no can shoot through wood."
+     ],
+     "answer": 0,
+     "explain": "После can и can't глагол идёт сразу без частицы to.",
+     "diag": "can't shoot (без to)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "Как сказать «Мне нравится строить на высоте»?",
+     "options": [
+      "I like building on high ground.",
+      "I like build on high ground.",
+      "I like to building on high ground."
+     ],
+     "answer": 0,
+     "explain": "Когда говорим о любимом занятии вообще: I like + V-ing (building).",
+     "diag": "I like building"
+    },
+    {
+     "kind": "tiles",
+     "prompt": "Собери предложение из плиток (лишние слова не бери!):",
+     "ru": "Я могу лечить напарника на базе.",
+     "target": "I can heal a friend in a base",
+     "distractors": ["to", "healing"],
+     "explain": "После can ставим чистый глагол: I can heal (без to и без -ing).",
+     "diag": "I can heal"
+    },
+    {
+     "kind": "tiles",
+     "prompt": "Собери предложение с because:",
+     "ru": "Мне нравится Fortnite, потому что это захватывает.",
+     "target": "I like Fortnite because it's exciting",
+     "distractors": ["to", "for"],
+     "explain": "I like Fortnite because it's exciting.",
+     "diag": "because it's exciting"
+    },
+    {
+     "kind": "type",
+     "prompt": "Допиши одно слово (проверь буквы ui!):",
+     "ru": "Мне нравится строить постройки.",
+     "template": "I like ______ structures.",
+     "answer": "building",
+     "accept": ["building"],
+     "hint": "build + ing = building",
+     "explain": "build → building (после b идёт u, потом i).",
+     "diag": "building"
+    },
+    {
+     "kind": "type",
+     "prompt": "Допиши два слова через пробел:",
+     "ru": "Сквозь эту стену нельзя стрелять.",
+     "template": "You ______ through this wall.",
+     "answer": "can't shoot",
+     "accept": ["can't shoot", "cannot shoot"],
+     "hint": "нельзя = can't, стрелять = shoot",
+     "explain": "You can't shoot through this wall.",
+     "diag": "can't shoot"
+    }
+   ]
+  }
+ ],
+ "bridgePacks": [
+  {
+   "id": "bridge-m3",
+   "title": "Модуль 3: who / which / whose и -ed / -ing",
+   "levelName": "Мост 7Б · who/which/whose, -ed/-ing",
+   "subtitle": "Шпаргалка + 5 быстрых вопросов к тесту 7Б",
+   "ruleTitle": "Шпаргалка · Модуль 3",
+   "ruleBlocks": [
+    {
+     "badge": "who / which / whose (кто / который / чей)",
+     "lines": [
+      "who — про людей: a friend who heals me",
+      "which — про вещи и игры: a sniper which I found",
+      "whose — чей / чья: a player whose base is on the hill"
+     ]
+    },
+    {
+     "badge": "-ing или -ed?",
+     "lines": [
+      "-ing = какой сам предмет или игра: Fortnite is exciting / boring.",
+      "-ed = что чувствует человек: Sasha is excited / bored."
+     ]
+    }
+   ],
+   "items": [
+    {
+     "kind": "choice",
+     "prompt": "This is the teammate ___ healed me in the match.",
+     "options": ["who", "which", "whose"],
+     "answer": 0,
+     "explain": "teammate (напарник) — человек, поэтому who.",
+     "diag": "who (человек)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "That is the sniper ___ I found on the roof.",
+     "options": ["which", "who", "whose"],
+     "answer": 0,
+     "explain": "sniper (снайперка) — предмет, поэтому which.",
+     "diag": "which (предмет)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "He is the gamer ___ base is on the high ground.",
+     "options": ["whose", "who", "which"],
+     "answer": 0,
+     "explain": "whose base = чья база (принадлежность).",
+     "diag": "whose (чей)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "The final match was ___, so we were very ___.",
+     "options": [
+      "exciting / excited",
+      "excited / exciting",
+      "exciting / exciting"
+     ],
+     "answer": 0,
+     "explain": "Матч захватывающий (exciting), а игроки взволнованы (excited).",
+     "diag": "-ing vs -ed"
+    },
+    {
+     "kind": "type",
+     "prompt": "Допиши bored или boring:",
+     "ru": "Смотреть пустой экран десять минут — скучно.",
+     "template": "Watching an empty screen is ______.",
+     "answer": "boring",
+     "accept": ["boring"],
+     "hint": "Описываем само занятие (какое оно?), а не чувства человека.",
+     "explain": "Watching ... is boring (-ing про ситуацию, -ed про человека).",
+     "diag": "boring vs bored"
+    }
+   ]
+  },
+  {
+   "id": "bridge-shop",
+   "title": "Покупки: some / any и much / many",
+   "levelName": "Мост 7Б · some/any, much/many",
+   "subtitle": "Шпаргалка + 5 быстрых вопросов к тесту 7Б",
+   "ruleTitle": "Шпаргалка · Покупки и количество",
+   "ruleBlocks": [
+    {
+     "badge": "some или any",
+     "lines": [
+      "some — в утверждениях (+): I have some brick.",
+      "any — в отрицаниях (−) и вопросах (?): I haven't got any wood. Have you got any ammo?"
+     ]
+    },
+    {
+     "badge": "many или much",
+     "lines": [
+      "many — можно посчитать (1, 2, 3… + -s): many apples, many players",
+      "much — нельзя посчитать (жидкость, материал, деньги): much water, much metal, much money"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "kind": "choice",
+     "prompt": "We need ___ brick to build a wall.",
+     "options": ["some", "any", "many"],
+     "answer": 0,
+     "explain": "Утверждение (+) — ставим some.",
+     "diag": "some (+)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "I haven't got ___ wood left!",
+     "options": ["any", "some", "many"],
+     "answer": 0,
+     "explain": "В отрицании haven't got используем any.",
+     "diag": "any (−)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "How ___ players are left in the match?",
+     "options": ["many", "much", "some"],
+     "answer": 0,
+     "explain": "players можно посчитать поштучно (множественное число) → many.",
+     "diag": "many (счётное)"
+    },
+    {
+     "kind": "choice",
+     "prompt": "How ___ metal do you need for this base?",
+     "options": ["much", "many", "any"],
+     "answer": 0,
+     "explain": "metal (материал, неисчисляемое) → much.",
+     "diag": "much (несчётное)"
+    },
+    {
+     "kind": "type",
+     "prompt": "Допиши some или any:",
+     "ru": "У тебя есть бинты, чтобы меня вылечить?",
+     "template": "Have you got ______ bandages to heal me?",
+     "answer": "any",
+     "accept": ["any"],
+     "hint": "Это обычный вопрос (?) — значит...",
+     "explain": "В обычных вопросах используется any: Have you got any bandages?",
+     "diag": "any (?)"
+    }
+   ]
+  }
+ ]
+}
