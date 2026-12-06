@@ -7,7 +7,12 @@ const GAME_KEY = 'spidey5b-2026-open';
 const PROGRESS_KEY = 'signal-english-progress-v1';
 const PUPIL_KEY = 'signal-sasha-pupil-v1';
 const QUEUE_KEY = 'signal-sasha-pending-logs-v1';
-const TEST_MODE = /[?&]test\b/.test(location.search);
+const TEST_STORAGE_KEY = 'signal-english-teacher-test-v2';
+const TEST_PUPIL_KEY = 'signal-english-teacher-test-pupil-v2';
+const IS_TEST =
+ new URLSearchParams(location.search).has('test') ||
+ location.hash.toLowerCase().includes('test');
+const TEST_MODE = IS_TEST;
 
 const SRS_INTERVALS = [1, 3, 7, 14, 30];
 
@@ -22,6 +27,8 @@ let audio = null;
 let screen = 'home';
 let flushing = false;
 let authMessage = '';
+let teacherBarCollapsed = false;
+let pendingTestJump = null;
 
 const safeJson = (raw, fallback) => {
  try {
@@ -31,6 +38,68 @@ const safeJson = (raw, fallback) => {
   return fallback;
  }
 };
+
+const todayStr = () => new Date().toLocaleDateString('en-CA');
+
+function addDays(dateStr, days) {
+ const [y, m, d] = dateStr.split('-').map(Number);
+ const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
+ return dt.toLocaleDateString('en-CA');
+}
+
+function buildTestSeedState() {
+ const today = todayStr();
+ const yesterday = addDays(today, -1);
+ const tomorrow = addDays(today, 1);
+ return {
+  version: 2,
+  xp: 120,
+  stars: { actions: 3 },
+  mistakes: {},
+  round: null,
+  days: [yesterday],
+  srs: {
+   29: { box: 0, due: today, lapses: 0, reps: 0 },
+   30: { box: 0, due: today, lapses: 0, reps: 0 },
+   31: { box: 1, due: today, lapses: 0, reps: 1 },
+   32: { box: 1, due: today, lapses: 0, reps: 1 },
+   28: { box: 2, due: today, lapses: 0, reps: 2 },
+   35: { box: 2, due: today, lapses: 0, reps: 2 },
+   33: { box: 0, due: tomorrow, lapses: 0, reps: 0 },
+   34: { box: 0, due: tomorrow, lapses: 0, reps: 0 }
+  },
+  completedMissions: {},
+  seeded: { migrated: true, u2: true },
+  history: []
+ };
+}
+
+function loadInitialState() {
+ if (IS_TEST) {
+  const raw = sessionStorage.getItem(TEST_STORAGE_KEY);
+  const parsed = safeJson(raw, null);
+  if (parsed) return parsed;
+  const seeded = buildTestSeedState();
+  try { sessionStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(seeded)); } catch {}
+  return seeded;
+ }
+ return safeJson(localStorage.getItem(PROGRESS_KEY), {});
+}
+
+function loadInitialPupil() {
+ if (IS_TEST) {
+  const raw = sessionStorage.getItem(TEST_PUPIL_KEY);
+  return safeJson(raw, {
+   id: 'teacher-preview',
+   name: 'Саша (тест)',
+   group: 1,
+   code: 'FN77',
+   guest: false,
+   preview: true
+  });
+ }
+ return safeJson(localStorage.getItem(PUPIL_KEY), null);
+}
 
 let state = {
  version: 2,
@@ -43,7 +112,7 @@ let state = {
  completedMissions: {},
  seeded: {},
  history: [],
- ...safeJson(localStorage.getItem(PROGRESS_KEY), {})
+ ...loadInitialState()
 };
 if (state.round && state.round.v !== 2) state.round = null;
 if (!state.srs || typeof state.srs !== 'object') state.srs = {};
@@ -52,8 +121,8 @@ if (!state.seeded || typeof state.seeded !== 'object') state.seeded = {};
 if (!Array.isArray(state.history)) state.history = [];
 if (!Array.isArray(state.days)) state.days = [];
 
-let pupil = safeJson(localStorage.getItem(PUPIL_KEY), null);
-let pendingLogs = safeJson(localStorage.getItem(QUEUE_KEY), []);
+let pupil = loadInitialPupil();
+let pendingLogs = IS_TEST ? [] : safeJson(localStorage.getItem(QUEUE_KEY), []);
 if (!Array.isArray(pendingLogs)) pendingLogs = [];
 
 const escape = s =>
@@ -83,13 +152,6 @@ const clean = s =>
   .replace(/\s+/g, ' ');
 
 const clipStr = (s, max) => String(s ?? '').trim().slice(0, max);
-const todayStr = () => new Date().toLocaleDateString('en-CA');
-
-function addDays(dateStr, days) {
- const [y, m, d] = dateStr.split('-').map(Number);
- const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
- return dt.toLocaleDateString('en-CA');
-}
 
 function calcStreak() {
  if (!state.days.length) return 0;
@@ -110,7 +172,11 @@ const btn = (text, act, cls = '') =>
 function persist() {
  try {
   state.version = 2;
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
+  if (IS_TEST) {
+   sessionStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(state));
+  } else {
+   localStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
+  }
  } catch {
   status.textContent = 'Браузер не сохранил прогресс. Оставь вкладку открытой.';
  }
@@ -127,12 +193,18 @@ function persist() {
 function savePupil(nextPupil) {
  pupil = nextPupil;
  try {
+  if (IS_TEST) {
+   if (pupil) sessionStorage.setItem(TEST_PUPIL_KEY, JSON.stringify(pupil));
+   else sessionStorage.removeItem(TEST_PUPIL_KEY);
+   return;
+  }
   if (pupil) localStorage.setItem(PUPIL_KEY, JSON.stringify(pupil));
   else localStorage.removeItem(PUPIL_KEY);
  } catch {}
 }
 
 function saveQueue() {
+ if (IS_TEST) return;
  try {
   localStorage.setItem(QUEUE_KEY, JSON.stringify(pendingLogs));
  } catch {}
@@ -145,6 +217,7 @@ function render(html) {
  app.innerHTML = html;
  status.textContent = '';
  scrollTo(0, 0);
+ if (IS_TEST) updateTeacherBar();
 }
 
 function playAudio(prefix, id, slow = false) {
@@ -452,9 +525,11 @@ function renderAuthBlock() {
   `;
  }
 
- const syncLabel = pendingLogs.length
-  ? `⏳ В очереди: ${pendingLogs.length}`
-  : '✅ Синхронизировано';
+ const syncLabel = IS_TEST
+  ? '🧪 Не идёт в журнал'
+  : pendingLogs.length
+   ? `⏳ В очереди: ${pendingLogs.length}`
+   : '✅ Синхронизировано';
 
  if (pupil.guest) {
   return `
@@ -666,7 +741,8 @@ function makeRoundBase(mode, level, levelName, title, queue, extra = {}) {
  };
 }
 
-function confirmSwitchRound() {
+function confirmSwitchRound(forceRestart = false) {
+ if (IS_TEST || forceRestart) return true;
  if (state.round && !state.round.done) {
   return confirm('Начать новое задание? Выполненные ответы уже принесли опыт.');
  }
@@ -700,13 +776,13 @@ function prepareCurrentItem() {
  draw();
 }
 
-function startVocabUnit(id) {
- if (state.round && !state.round.done && state.round.level === (id === 'review' ? 'review' : `vocab-${id}`)) {
+function startVocabUnit(id, forceRestart = false) {
+ if (!forceRestart && state.round && !state.round.done && state.round.level === (id === 'review' ? 'review' : `vocab-${id}`)) {
   state.round.activeSince = Date.now();
   draw();
   return;
  }
- if (!confirmSwitchRound()) return;
+ if (!confirmSwitchRound(forceRestart)) return;
 
  const unit = getUnits().find(u => u.id === id);
  const ids = unit
@@ -739,13 +815,13 @@ function startVocabUnit(id) {
  prepareCurrentItem();
 }
 
-function startSrs(allowExtra = false) {
- if (state.round && !state.round.done && state.round.level === 'srs-daily') {
+function startSrs(allowExtra = false, forceRestart = false) {
+ if (!forceRestart && state.round && !state.round.done && state.round.level === 'srs-daily') {
   state.round.activeSince = Date.now();
   draw();
   return;
  }
- if (!confirmSwitchRound()) return;
+ if (!confirmSwitchRound(forceRestart)) return;
 
  seedSrs();
  let ids = getDueIds(packs.mission.srsLimit || 6);
@@ -774,13 +850,13 @@ function startSrs(allowExtra = false) {
  prepareCurrentItem();
 }
 
-function startVideoLesson(videoId) {
- if (state.round && !state.round.done && state.round.level === videoId) {
+function startVideoLesson(videoId, forceRestart = false, startClipIdx = null) {
+ if (!forceRestart && startClipIdx === null && state.round && !state.round.done && state.round.level === videoId) {
   state.round.activeSince = Date.now();
   draw();
   return;
  }
- if (!confirmSwitchRound()) return;
+ if (!confirmSwitchRound(forceRestart || startClipIdx !== null)) return;
 
  const lesson = (packs.videoLessons || []).find(v => v.id === videoId);
  if (!lesson) return;
@@ -823,16 +899,20 @@ function startVideoLesson(videoId) {
   lesson.title,
   q
  );
+ if (startClipIdx !== null) {
+  const targetPos = q.findIndex(item => item.kind === 'video' && item.clipIdx === startClipIdx);
+  if (targetPos >= 0) state.round.pos = targetPos;
+ }
  prepareCurrentItem();
 }
 
-function startRulePack(pack, mode) {
- if (state.round && !state.round.done && state.round.level === pack.id) {
+function startRulePack(pack, mode, forceRestart = false) {
+ if (!forceRestart && state.round && !state.round.done && state.round.level === pack.id) {
   state.round.activeSince = Date.now();
   draw();
   return;
  }
- if (!confirmSwitchRound()) return;
+ if (!confirmSwitchRound(forceRestart)) return;
 
  const q = [
   { kind: 'rule', packId: pack.id, mode },
@@ -849,14 +929,14 @@ function startRulePack(pack, mode) {
  prepareCurrentItem();
 }
 
-function startGrammarLesson(id) {
+function startGrammarLesson(id, forceRestart = false) {
  const pack = (packs.grammarLessons || []).find(g => g.id === id);
- if (pack) startRulePack(pack, 'grammar');
+ if (pack) startRulePack(pack, 'grammar', forceRestart);
 }
 
-function startBridgePack(id) {
+function startBridgePack(id, forceRestart = false) {
  const pack = (packs.bridgePacks || []).find(b => b.id === id);
- if (pack) startRulePack(pack, 'bridge');
+ if (pack) startRulePack(pack, 'bridge', forceRestart);
 }
 
 function getSrsTypeSpec(item) {
@@ -1594,12 +1674,246 @@ addEventListener('pagehide', () => {
  } catch {}
 });
 
+function isGradedKind(kind) {
+ return ['hear', 'srs-choice', 'choice', 'build', 'srs-tiles', 'tiles', 'video-tiles', 'type', 'srs-type'].includes(kind);
+}
+
+function testSkip() {
+ const r = state.round;
+ if (!IS_TEST || !r || r.done) return;
+ advanceRound();
+}
+
+function testSolve() {
+ const r = state.round;
+ if (!IS_TEST || !r || r.done) return;
+ if (r.feedback) {
+  advanceRound();
+  return;
+ }
+ const item = r.q[r.pos];
+ if (!item || !isGradedKind(item.kind)) {
+  advanceRound();
+  return;
+ }
+
+ if (item.kind === 'hear' || item.kind === 'srs-choice' || item.kind === 'choice') {
+  markAnswer(true);
+  return;
+ }
+
+ if (item.kind === 'build' || item.kind === 'srs-tiles' || item.kind === 'tiles' || item.kind === 'video-tiles') {
+  const targetWords = (item.target || vocab[item.id]?.[2] || '').split(' ').filter(Boolean);
+  const used = new Set();
+  const seq = [];
+  for (const w of targetWords) {
+   const idx = r.tokens.findIndex((tok, i) => !used.has(i) && tok === w);
+   if (idx >= 0) {
+    used.add(idx);
+    seq.push(idx);
+   }
+  }
+  r.picked = seq;
+  markAnswer(true);
+  return;
+ }
+
+ if (item.kind === 'type' || item.kind === 'srs-type') {
+  const answer =
+   item.kind === 'srs-type'
+    ? getSrsTypeSpec(item).answer
+    : (item.answer || vocab[item.id]?.[0] || '');
+  r.typed = answer;
+  markAnswer(true);
+ }
+}
+
+function testFail() {
+ const r = state.round;
+ if (!IS_TEST || !r || r.done || r.feedback) return;
+ const item = r.q[r.pos];
+ if (!item || !isGradedKind(item.kind)) return;
+
+ if (item.kind === 'hear' || item.kind === 'srs-choice') {
+  const wrongId = (r.choices || []).find(id => id !== item.id);
+  const wrongWord = wrongId !== undefined && vocab[wrongId] ? vocab[wrongId][0] : 'другое';
+  markAnswer(false, `${vocab[item.id][0]} (выбрал: ${wrongWord})`);
+  return;
+ }
+
+ if (item.kind === 'choice') {
+  const wrongIdx = (item.options || []).findIndex((_, i) => i !== item.answer);
+  const pickedText = wrongIdx >= 0 ? item.options[wrongIdx] : 'другое';
+  markAnswer(false, `${item.diag || item.options[item.answer]} (выбрал: ${pickedText})`);
+  return;
+ }
+
+ if (item.kind === 'build' || item.kind === 'srs-tiles' || item.kind === 'tiles' || item.kind === 'video-tiles') {
+  r.picked = r.tokens && r.tokens.length ? [0] : [];
+  markAnswer(false, `${item.diag || item.target || vocab[item.id]?.[0] || 'фраза'} (тест ошибки)`);
+  return;
+ }
+
+ r.typed = 'test-error';
+ const label =
+  item.kind === 'srs-type'
+   ? (getSrsTypeSpec(item).diag || getSrsTypeSpec(item).answer)
+   : (item.diag || item.answer || vocab[item.id]?.[0] || 'ответ');
+ markAnswer(false, `${label} (написал: test-error)`);
+}
+
+function testFinish() {
+ const r = state.round;
+ if (!IS_TEST || !r || r.done) return;
+ r.pos = r.q.length - 1;
+ advanceRound();
+}
+
+function resetTestSession() {
+ if (!IS_TEST) return;
+ state = buildTestSeedState();
+ savePupil({
+  id: 'teacher-preview',
+  name: 'Саша (тест)',
+  group: 1,
+  code: 'FN77',
+  guest: false,
+  preview: true
+ });
+ authMessage = '';
+ persist();
+ home();
+}
+
+function jumpToTestTarget(rawTarget) {
+ if (!IS_TEST || !rawTarget) return;
+ const target = String(rawTarget).trim();
+ if (!packs) {
+  pendingTestJump = target;
+  return;
+ }
+
+ if (target === 'home') return home();
+ if (target === 'srs-daily') return startSrs(true, true);
+ if (target === 'u2-video') return startVideoLesson('u2-video', true, 0);
+ if (/^u2-video:\d+$/.test(target)) {
+  const clipIdx = Number(target.split(':')[1]);
+  return startVideoLesson('u2-video', true, clipIdx);
+ }
+ if (target === 'u2-grammar') return startGrammarLesson('u2-grammar', true);
+ if (target === 'bridge-m3') return startBridgePack('bridge-m3', true);
+ if (target === 'bridge-shop') return startBridgePack('bridge-shop', true);
+ if (target.startsWith('vocab-')) return startVocabUnit(target.slice(6), true);
+ if (target === 'skip') return testSkip();
+ if (target === 'solve') return testSolve();
+ if (target === 'fail') return testFail();
+ if (target === 'finish') return testFinish();
+ if (target === 'reset' || target === 'reset-test') return resetTestSession();
+}
+
+function ensureTeacherBar() {
+ if (!IS_TEST) return null;
+ document.body.classList.add('is-test');
+ let bar = document.getElementById('teacher-bar');
+ if (bar) return bar;
+ bar = document.createElement('aside');
+ bar.id = 'teacher-bar';
+ bar.className = 'teacher-bar';
+ bar.setAttribute('aria-label', 'Панель тестирования учителя');
+ bar.addEventListener('click', e => {
+  const actBtn = e.target.closest('[data-tact]');
+  if (actBtn) {
+   const act = actBtn.dataset.tact;
+   if (act === 'toggle-bar') {
+    teacherBarCollapsed = !teacherBarCollapsed;
+    updateTeacherBar();
+   } else if (act === 'skip') testSkip();
+   else if (act === 'solve') testSolve();
+   else if (act === 'fail') testFail();
+   else if (act === 'finish') testFinish();
+   return;
+  }
+  const jumpBtn = e.target.closest('[data-tjump]');
+  if (jumpBtn) {
+   jumpToTestTarget(jumpBtn.dataset.tjump);
+  }
+ });
+ document.body.appendChild(bar);
+ return bar;
+}
+
+function updateTeacherBar() {
+ const bar = ensureTeacherBar();
+ if (!bar) return;
+ bar.classList.toggle('collapsed', teacherBarCollapsed);
+ document.body.classList.toggle('test-collapsed', teacherBarCollapsed);
+
+ const r = state.round;
+ const inRound = screen === 'round' && r && !r.done;
+ const curItem = inRound ? r.q[r.pos] : null;
+ const canFail = inRound && curItem && isGradedKind(curItem.kind) && !r.feedback;
+
+ let activeJump = 'home';
+ if (screen === 'round' && r) {
+  if (r.level === 'u2-video') {
+   activeJump = `u2-video:${curItem?.clipIdx ?? 0}`;
+  } else {
+   activeJump = r.level;
+  }
+ }
+
+ const jumps = [
+  ['home', '🏠 Главная'],
+  ['srs-daily', '🧠 SRS'],
+  ['u2-video:0', '🎬 Клип 1'],
+  ['u2-video:1', '🎬 Клип 2'],
+  ['u2-video:2', '🎬 Клип 3'],
+  ['u2-grammar', '⚡ Грамматика'],
+  ['bridge-m3', '🏫 Мост M3'],
+  ['bridge-shop', '🛒 Мост Покупки'],
+  ['reset-test', '🔄 Сброс']
+ ];
+
+ bar.innerHTML = `
+  <div class="teacher-bar-top">
+   <span class="teacher-pill">🧪 Тест учителя · в журнал не идёт</span>
+   <button type="button" data-tact="toggle-bar">${teacherBarCollapsed ? 'Развернуть ▴' : 'Свернуть ▾'}</button>
+  </div>
+  ${inRound ? `
+   <div class="teacher-actions">
+    <button type="button" class="t-skip" data-tact="skip">⏭ Пропуск</button>
+    <button type="button" class="t-ok" data-tact="solve">✓ Верно</button>
+    <button type="button" class="t-bad" data-tact="fail" ${canFail ? '' : 'disabled'}>✗ Ошибка</button>
+    <button type="button" data-tact="finish">🏁 В конец</button>
+   </div>
+  ` : ''}
+  <div class="teacher-jumps">
+   <span class="teacher-jump-lbl">Перейти:</span>
+   ${jumps.map(([id, label]) => `
+    <button type="button" class="${activeJump === id ? 'active-jump' : ''}" data-tjump="${id}">${label}</button>
+   `).join('')}
+  </div>
+ `;
+ const activeJumpEl = bar.querySelector('.active-jump');
+ if (activeJumpEl && activeJumpEl.scrollIntoView) {
+  activeJumpEl.scrollIntoView({ inline: 'center', block: 'nearest' });
+ }
+}
+
+window.addEventListener('message', e => {
+ if (!IS_TEST) return;
+ const msg = e.data;
+ if (msg && typeof msg === 'object' && msg.type === 'sasha-test-jump' && typeof msg.target === 'string') {
+  jumpToTestTarget(msg.target);
+ }
+});
+
 Promise.all([
- fetch('words.json?v=v2-sasha').then(r => {
+ fetch('words.json?v=v2-test1').then(r => {
   if (!r.ok) throw Error('words');
   return r.json();
  }),
- fetch('packs.json?v=v2-sasha').then(r => {
+ fetch('packs.json?v=v2-test1').then(r => {
   if (!r.ok) throw Error('packs');
   return r.json();
  })
@@ -1610,12 +1924,19 @@ Promise.all([
   persist();
   const urlCode = parseCodeFromUrl();
   home();
-  if (urlCode) {
-   verifyCode(urlCode, true);
-  } else if (pupil && pupil.code && pupil.pendingVerify && navigator.onLine) {
-   verifyCode(pupil.code, true);
+  if (pendingTestJump) {
+   const target = pendingTestJump;
+   pendingTestJump = null;
+   jumpToTestTarget(target);
   }
-  flushLogs();
+  if (!IS_TEST) {
+   if (urlCode) {
+    verifyCode(urlCode, true);
+   } else if (pupil && pupil.code && pupil.pendingVerify && navigator.onLine) {
+    verifyCode(pupil.code, true);
+   }
+   flushLogs();
+  }
  })
  .catch(() => {
   app.textContent = 'Не удалось загрузить материалы урока. Обнови страницу.';

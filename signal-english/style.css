@@ -436,3 +436,90 @@ a{color:#10594f}
 @media (prefers-reduced-motion:reduce){
  button:active:not(:disabled){transform:none}
 }
+
+body.is-test main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+body.is-test.test-collapsed main{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+
+.teacher-bar{
+ position:fixed;
+ left:50%;
+ bottom:max(6px,env(safe-area-inset-bottom));
+ transform:translateX(-50%);
+ width:min(680px,calc(100% - 12px));
+ z-index:50;
+ background:rgba(19,30,49,.94);
+ color:#f4f7fb;
+ border:1px solid rgba(255,255,255,.16);
+ border-radius:16px;
+ padding:8px 10px;
+ box-shadow:0 12px 32px rgba(9,16,28,.34);
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ font-size:12.5px;
+}
+.teacher-bar.collapsed{padding:7px 10px}
+.teacher-bar-top{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+}
+.teacher-pill{
+ font-weight:750;
+ color:#ffd390;
+ font-size:12.5px;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.teacher-bar button{
+ min-height:34px;
+ padding:4px 8px;
+ font-size:12.5px;
+ font-weight:680;
+ border-radius:9px;
+ border:1px solid rgba(255,255,255,.22);
+ border-bottom-width:2px;
+ background:rgba(255,255,255,.1);
+ color:#fff;
+ white-space:nowrap;
+ flex:none;
+}
+.teacher-bar button:hover:not(:disabled){
+ background:rgba(255,255,255,.2);
+ filter:none;
+}
+.teacher-bar button.t-ok{background:#187a62;border-color:#239c7e}
+.teacher-bar button.t-bad{background:#9b3e22;border-color:#c95936}
+.teacher-bar button.t-skip{background:#2d456b;border-color:#4b6a9b}
+.teacher-bar button.active-jump{
+ background:#ffd390;
+ color:#231b2c;
+ border-color:#bc954f;
+}
+.teacher-actions{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:5px;
+ margin-top:7px;
+}
+.teacher-actions button{width:100%;padding:4px 4px;font-size:12px}
+.teacher-jumps{
+ display:flex;
+ align-items:center;
+ gap:5px;
+ overflow-x:auto;
+ scrollbar-width:none;
+ margin-top:6px;
+ padding-bottom:1px;
+}
+.teacher-actions::-webkit-scrollbar,
+.teacher-jumps::-webkit-scrollbar{display:none}
+.teacher-jump-lbl{
+ color:#a9b9cf;
+ font-weight:700;
+ font-size:12px;
+ flex:none;
+}
+.teacher-bar.collapsed .teacher-actions,
+.teacher-bar.collapsed .teacher-jumps{display:none}
