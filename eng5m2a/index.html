@@ -366,6 +366,7 @@ body{background:var(--bg)}
 <link rel="stylesheet" href="market.css">
 <link rel="stylesheet" href="at-the-shop.css">
 <link rel="stylesheet" href="progress-check-2.css">
+<link rel="stylesheet" href="at-home.css">
 <link rel="stylesheet" href="teacher-preview.css">
 </head>
 <body>
@@ -969,8 +970,11 @@ function home(){
   app.toggleAttribute('data-market', CH === MARKET_CHAPTER);
   app.toggleAttribute('data-shop-path', CH === SHOP_CHAPTER);
   app.toggleAttribute('data-pc2-path', CH === PC2_CHAPTER);
+  app.toggleAttribute('data-at-home-path', CH === AT_HOME_CHAPTER);
   app.removeAttribute('data-shop');
+  app.removeAttribute('data-at-home');
   markShopActive(false);
+  markAtHomeActive(false);
   if(!CH)return chapters();
   if(CH === MARKET_CHAPTER)return marketHome();
   const list=chUnits(CH),ch=CHS.find(c=>c.id===CH);
@@ -982,7 +986,7 @@ function home(){
   app.innerHTML=`${topbar(doneN,total)}
   <main class="wrap">
     <button class="chback" id="back">← Все главы</button>
-    ${CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
+    ${CH===AT_HOME_CHAPTER?atHomeChapterHeader():CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
       <div class="shop-path-art">${shopScene('cover','Марта в магазине Грогу.')}</div>
       <p class="shop-path-lead">Сначала познакомься со словами. Потом вспомни их и купи сувенир у Грогу.</p>`:
     `<div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
@@ -1021,11 +1025,13 @@ function home(){
   app.querySelectorAll('.node').forEach(b=>b.onclick=()=>{sTap();const i=+b.dataset.u;save.pupil?intro(i):askName(()=>intro(i))});
   document.getElementById('mine').onclick=()=>{sTap();save.pupil?mine():askName(mine)};
   // стирает только эту главу: звёзды другой главы и очки остаются
-  document.getElementById('reset').onclick=()=>yesNo(`Стереть звёзды главы ${ch.label||ch.id}?`,'Стереть',()=>{list.forEach(([u])=>{delete save.u[u.id];if(save.t)delete save.t[u.id]});if(CH===SHOP_CHAPTER&&save.pupil&&save.shopPractice)delete save.shopPractice[save.pupil.id];store();home()});
+  document.getElementById('reset').onclick=()=>yesNo(`Стереть звёзды главы ${ch.label||ch.id}?`,'Стереть',()=>{list.forEach(([u])=>{delete save.u[u.id];if(save.t)delete save.t[u.id]});if(CH===SHOP_CHAPTER&&save.pupil&&save.shopPractice)delete save.shopPractice[save.pupil.id];if(CH===AT_HOME_CHAPTER&&save.pupil&&save.atHomePractice)delete save.atHomePractice[save.pupil.id];store();home()});
   flush();syncLessonState();window.scrollTo(0,0);
 }
 function levelStars(id) {
-  return id===SHOP_ID ? shopProgress()?.completed?.stars || 0 : save.u[id] || 0;
+  if(id===SHOP_ID)return shopProgress()?.completed?.stars || 0;
+  if(id===AT_HOME_STORY_ID)return atHomeProgress()?.completed?.stars || 0;
+  return save.u[id] || 0;
 }
 function chapterCard(chapter, done, total) {
   const action = done === total ? 'Повторить' : done ? 'Продолжить' : 'Начать';
@@ -1164,6 +1170,7 @@ function songScreen(keep){
 
 function intro(i){
   const u=UNITS[i];
+  if(u.ch===AT_HOME_CHAPTER)return atHomeIntro(i);
   if(u.ch===PC2_CHAPTER)return pc2Intro(i);
   if(u.ch===SHOP_CHAPTER)return lesson(i);
   if(u.id==='c17-write')return collectionStory();
@@ -1189,6 +1196,7 @@ let L;
 function lesson(i){
   const u=UNITS[i];CH=u.ch;
   if(u.id===SHOP_ID)return openShop();
+  if(u.id===AT_HOME_STORY_ID)return openAtHomeStory();
   const qs=u.make();
   L={u,i,queue:qs,total:qs.filter(q=>q.type!=='discover').length,ok:0,mist:0,hearts:u.boss?3:null,combo:0,best:0,bad:0,t0:Date.now(),wrong:[],seen:new Set()};
   ask();
@@ -1200,6 +1208,7 @@ function ask(){
   if(!L.queue.length)return finish();
   const q=L.q=L.queue[0],market=L.u.ch===MARKET_CHAPTER;
   if(q.shopCard)return shopDiscover(q);
+  if(q.atHomeCustom)return renderAtHomeCustom(q);
   app.toggleAttribute('data-market', market);
   if(q.type==='discover')return market?marketDiscover(q):collectionDiscovery(q);
   L.ans=q.type==='build'?[]:null;L.hintShown=false;L.locked=false;
@@ -1218,6 +1227,8 @@ function ask(){
   if(q.ru)body+=`<p class="ru">${esc(q.ru)}</p>`;
   if(q.shopPictures){
     body+=`<div class="picopts shop-options">${q.opts.map((name,i)=>`<button class="picopt" data-o="${i}" aria-label="Картинка ${i+1}">${shopStudyArt(SHOP_WORDS.find(card=>card.name===name))}<span>${i+1}</span></button>`).join('')}</div>`;
+  }else if(q.atHomePictures){
+    body+=atHomePictureOptions(q);
   }else if(q.marketPictures){
     body+=marketPictureChoices(q);
   }else if(q.type==='choice'&&q.visualOptions){
@@ -1267,7 +1278,7 @@ function ask(){
   collectionExerciseEvents();
   if(market)marketExercise(q);
   if(q.type==='choice'){
-    const sel=q.pics||q.emo||q.shopPictures?'.picopt':'.opt';
+    const sel=q.pics||q.emo||q.shopPictures||q.atHomePictures?'.picopt':'.opt';
     app.querySelectorAll(sel).forEach(b=>b.onclick=()=>{sTap();L.ans=+b.dataset.o;app.querySelectorAll(sel).forEach(o=>o.classList.toggle('sel',o===b));ready()});
   }else if(q.type==='build'){
     app.querySelectorAll('.bank .tile').forEach(b=>b.onclick=()=>{sTap();L.ans.push(+b.dataset.t);b.classList.add('used');drawLine()});
@@ -1309,14 +1320,14 @@ function testAnswer(right){
 function check(){
   if(L.locked)return;
   if(player)player.pause();
-  const q=L.q,good=isRight(),market=L.u.ch===MARKET_CHAPTER,pc2=L.u.ch===PC2_CHAPTER;L.locked=true;
+  const q=L.q,good=isRight(),market=L.u.ch===MARKET_CHAPTER,pc2=L.u.ch===PC2_CHAPTER,atHome=L.u.ch===AT_HOME_CHAPTER;L.locked=true;
   document.getElementById('market-recording')?.pause();
   const sh=document.getElementById('sh');
   L.queue.shift();
   if(!L.seen.has(q)){L.seen.add(q);if(!good&&q.qid)L.wrong.push(q.qid)}
   let face=good?'yes':'oops',fcls=good?'jump':'wobble',joke='',cherPic='';
   if(good){L.ok++;L.combo++;L.bad=0;L.best=Math.max(L.best,L.combo);
-    if(!market&&!pc2&&(L.combo===6||L.combo===7)){s67();face='six7';fcls='six7';joke='Сикс-севен подряд! 🤷 Засчитано.'}
+    if(!market&&!pc2&&!atHome&&(L.combo===6||L.combo===7)){s67();face='six7';fcls='six7';joke='Сикс-севен подряд! 🤷 Засчитано.'}
     else if(L.combo>=3)sCombo(L.combo);else sGood();
   }else{
     L.mist++;L.combo=0;L.bad++;sBad();
@@ -1326,17 +1337,19 @@ function check(){
     if(L.bad>=3)joke='Не переживай, это всего лишь двойка будет, если ты не соберёшься 😼';
     else if(Math.random()<.5){joke='Черемша сочувствует. Попробуй ещё!';cherPic=pic('cherSad','ph wobble')}
   }
-  if(market||pc2||L.u.ch===SHOP_CHAPTER){
+  if(market||pc2||atHome||L.u.ch===SHOP_CHAPTER){
     cherPic='';
     joke=good?'':'Это задание вернётся в конце.';
   }
   if(L.u.ch===COLLECTION_CHAPTER)joke=good?'Another discovery for the museum!':'Take your time. This word will come back.';
   const praise=pick(L.u.ch===COLLECTION_CHAPTER?['Well done!','Correct!','Great work!']:['Отлично!','Верно!','Супер!','Точно!','Так держать!']);
+  const trHtml=q.transcriptAfter?`<details class="ah-transcript"><summary>Показать отрывок из текста</summary><p lang="en">${esc(q.transcriptAfter.en)}</p><p class="ah-tr-ru">${esc(q.transcriptAfter.ru)}</p></details>`:'';
   sh.className='sheet '+(good?'ok':'bad');
-  sh.innerHTML=`<div class="wrap"><div class="row">${market||L.u.ch===SHOP_CHAPTER?'':cherPic||pic(face,fcls)}<div style="flex:1">
+  sh.innerHTML=`<div class="wrap"><div class="row">${market||atHome||L.u.ch===SHOP_CHAPTER?'':cherPic||pic(face,fcls)}<div style="flex:1">
     <h3>${good?IC.check+praise:IC.cross+(L.u.ch===COLLECTION_CHAPTER?'Try again':'Почти!')}</h3>
     ${joke?`<p class="joke">${joke}</p>`:''}
     <p class="why">${good?q.why:`${L.u.ch===COLLECTION_CHAPTER?'Answer':'Правильно'}: <b>${rightText()}</b>.<br>${q.why}`}</p>
+    ${trHtml}
     ${(q.audio||q.media||q.say)?`<button class="again" id="ag2">${IC.waveic} послушать ещё раз</button>`:''}</div></div>
     <button class="btn" id="nx">${!good&&L.hearts===0?'Ой…':'Дальше'}</button></div>`;
   if(L.u.ch===COLLECTION_CHAPTER){
@@ -1443,6 +1456,7 @@ async function askName(next){
 function mine(){
   app.removeAttribute('data-market');
   app.removeAttribute('data-shop');
+  app.removeAttribute('data-at-home');
   const orderedUnits=CHS.flatMap(c=>chUnits(c.id).map(([u])=>u));
   const t=save.t||{},doneN=UNITS.filter(u=>levelStars(u.id)).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
   const waiting=(save.queue||[]).length;
@@ -1450,7 +1464,7 @@ function mine(){
   app.innerHTML=`<div class="wrap"><div class="lbar"><button class="iconbtn" id="x" aria-label="На карту">${IC.close}</button></div>
     <div class="shot">${IC.bulb}<span>Результат уходит учителю сам. Можно ещё сделать скриншот этого экрана.</span></div>
     <div class="cert">
-      <div class="who">${pic(boss?'win':'hi')}<div><div class="nm">${esc((save.pupil||{}).name||'')}</div><div class="cl">5Б · Meow English · Module 2a–2d</div>
+      <div class="who">${pic(boss?'win':'hi')}<div><div class="nm">${esc((save.pupil||{}).name||'')}</div><div class="cl">5Б · Meow English · Module 2a–3a</div>
         <button class="hintbtn" id="cn" style="padding:2px 0;margin:0;font-size:14px">Это не я</button></div></div>
       <ul>${orderedUnits.map((u,i)=>{const st=levelStars(u.id);return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
         ${st?`<span class="st">${[1,2,3].map(k=>`<span style="color:${k<=st?'var(--gold)':'var(--line)'}">${IC.star}</span>`).join('')}</span><span class="tm">${t[u.id]?d(t[u.id]):''}</span>`:'<span class="no">не пройден</span>'}</li>`}).join('')}</ul>
@@ -1484,6 +1498,7 @@ addEventListener('keydown',e=>{
 <script src="market.js"></script>
 <script src="at-the-shop.js"></script>
 <script src="progress-check-2.js"></script>
+<script src="at-home.js"></script>
 <script src="teacher-preview.js"></script>
 <script>
 if (teacherTest) {
@@ -1493,6 +1508,7 @@ if (teacherTest) {
 else {
   flush();
   if(resumeShop())renderShop();
+  else if(resumeAtHome())renderAtHomeStory();
   else home();
 }
 </script>

@@ -3,10 +3,11 @@ function openTeacherPreview() {
   const params = new URLSearchParams(location.search);
   const id = params.get('level');
   const index = UNITS.findIndex(unit => unit.id === id);
-  if (params.get('review') === '1' && (id === SHOP_ID || index >= 0)) {
+  if (params.get('review') === '1' && (id === SHOP_ID || id === AT_HOME_STORY_ID || index >= 0)) {
     return renderTeacherReview(id === SHOP_ID ? null : UNITS[index]);
   }
   if (id === SHOP_ID) return openShop({restart:true});
+  if (id === AT_HOME_STORY_ID) return openAtHomeStory({restart:true});
   if (index < 0) {
     const chapter = params.get('chapter');
     if (CHS.some(item => item.id === chapter)) CH = chapter;
@@ -48,7 +49,23 @@ function reviewOption(question, value) {
   return value;
 }
 
+function reviewAtHomeStory() {
+  const sample = atHomeBuildStoryText({
+    kind: 'flat', floor: 'fourth', houseFloors: 'two',
+    rooms: 'r5', special: 'lift-balcony', fav: 'bedroom'
+  });
+  return `<h2>1. Собери 3 предложения-образца</h2>
+    <p>Ученик собирает из плиток три предложения о квартире.</p>
+    <ol>${AT_HOME_PART1.map(item => `<li>${esc(item.ru)}<div class="review-answer" hidden><b lang="en">${esc(item.tokens.join(' '))}</b></div></li>`).join('')}</ol>
+    <h2>2. Конструктор рассказа о своём доме (с. 47, упр. 8)</h2>
+    <p>Ученик выбирает квартиру или дом, этаж, комнаты, особенность и любимую комнату. В финале получает готовый текст для переписывания в тетрадь.</p>
+    ${reviewAudio(atHomeAudioSrc('s10-studio-model'))}
+    <div class="review-answer" hidden><b>Пример готового рассказа</b>
+      <p lang="en">${esc(sample.en)}</p><p>${esc(sample.ru)}</p></div>`;
+}
+
 function reviewOptionArt(question, value) {
+  if (question.atHomePictures) return atHomeRoomArt(atHomeRoomByName(value));
   if (question.shopPictures) return shopStudyArt(SHOP_WORDS.find(word => word.name===value));
   if (question.marketPictures) return marketPicture(marketSouvenirs.find(word => word.en === value));
   if (question.visualOptions) return collectionArt(collectionWord(value));
@@ -59,14 +76,15 @@ function reviewOptionArt(question, value) {
 
 function reviewQuestion(question, explain) {
   const prompt = question.letterPattern ? pc2WordPattern(question.prompt) : fmt(question.gap || question.prompt || '');
-  const options = question.opts || question.tiles;
+  const options = question.opts || question.tiles || question.bank || question.buttons || (question.items && question.items.map(it => it.en));
   const audio = question.audio || question.media || (question.say && marketClip(question.say));
+  const imgSrc = question.atHomeCustom && question.img ? atHomeImgSrc(question.img) : question.img;
   const answer = question.opts
     ? reviewOption(question, question.opts[question.correct])
     : (question.accept || []).join(' / ');
   return `<li><b>${prompt}</b>
     ${question.promptRu ? `<p>${esc(question.promptRu)}</p>` : ''}
-    ${question.show || ''}${question.img ? `<img class="review-inline-img" src="${esc(question.img)}" alt="">` : ''}
+    ${question.show || ''}${imgSrc ? `<img class="review-inline-img" src="${esc(imgSrc)}" alt="">` : ''}
     ${reviewAudio(audio)}
     ${options ? `<div class="review-options">${options.map(item =>
       `<div>${reviewOptionArt(question,item)}<span>${esc(reviewOption(question,item))}</span></div>`).join('')}</div>` : ''}
@@ -74,19 +92,24 @@ function reviewQuestion(question, explain) {
 }
 
 function reviewUnit(unit) {
+  if (unit.id === AT_HOME_STORY_ID) return reviewAtHomeStory();
   if (unit.id === 'c17-write') return `<p>Задание: составь рассказ о своей коллекции на 40–50 слов.</p>
     <p>Нажмите «Пройти как ученик», чтобы открыть конструктор рассказа и проверить все шаги.</p>`;
   const questions = unit.make();
   const words = questions.filter(q => q.type === 'discover');
-  const study = words.map(({word,shopCard}) => shopCard
+  const study = words.map(({word,shopCard,atHomeCard}) => atHomeCard
+    ? reviewStudyCard(atHomeCard.en,atHomeCard.ru,atHomeRoomArt(atHomeCard),atHomeAudioSrc(atHomeCard.clip))
+    : shopCard
     ? reviewStudyCard(shopCard.name,shopCard.ru,shopStudyArt(shopCard),SHOP_AUDIO + shopCard.clip + '.mp3')
     : reviewStudyCard(word.en,word.ru,unit.ch === MARKET_CHAPTER ? marketPicture(word) : collectionArt(word),
       unit.ch === MARKET_CHAPTER ? marketClip(word) : collectionAudio(word.id))).join('');
   const pc2 = unit.ch === PC2_CHAPTER;
-  return `<p class="review-intro">${pc2 ? 'Страница 44 · упражнение '+unit.exercise : 'Один вариант уровня. При новом запуске некоторые задания могут меняться.'}</p>
+  const ah = unit.ch === AT_HOME_CHAPTER;
+  return `<p class="review-intro">${pc2 ? 'Страница 44 · упражнение '+unit.exercise : ah ? 'Module 3a · At home · с. 46–47' : 'Один вариант уровня. При новом запуске некоторые задания могут меняться.'}</p>
     ${study ? `<h2>${unit.id==='shop-phrases'?'Фразы':'Слова'}</h2><ul class="review-study">${study}</ul>` : ''}
-    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(question => reviewQuestion(question,pc2)).join('')}</ol>
+    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(question => reviewQuestion(question,pc2 || ah)).join('')}</ol>
     ${unit.id==='shop-dialogue' ? `<details><summary>Текст диалога</summary><ol>${SHOP_MODEL.map(([line]) => `<li lang="en">${esc(line)}</li>`).join('')}</ol></details>` : ''}
+    ${unit.id==='3a-tower' ? `<details><summary>Отрывки Live High Up!</summary><ol>${AT_HOME_TOWER_STATEMENTS.map(s => `<li lang="en">${esc(s.quoteEn)}</li>`).join('')}</ol></details>` : ''}
     ${unit.id === MARKET_PORTFOLIO ? '<p>В конце уровня ученики составляют две реплики о своих остановках на карте.</p>' : ''}`;
 }
 
