@@ -1,0 +1,180 @@
+[DIFF] r-warm1
+  EXP: Tom has got twelve stickers at home, but today he has only got three in his bag.
+  GOT: Tom has got 12 stickers at home, but today he has only got three in his bag.
+[OK] r-warm2
+  EXP: Mia buys a green key ring for her cousin.
+  GOT: Mia buys a green key ring for her cousin.
+[DIFF] r1-story
+  EXP: My name is Max. On Wednesday our class has a collection club in the music room. I have got eighteen key rings at home, but today I bring six to school. My favourite key ring is from Scotland, and it is a present from my grandad. My friend Kate collects colourful badges, and her favourite badge is green.
+  GOT: My name is Maximum. On Wednesday our class has a collection club in the music room. I have got 18 key rings at home, but today I bring 6 to school. My favorite key ring is from Scotland, and it is a present from my grandad. My friend Kate collects colorful badges, and her favorite badge is green.
+[OK] r2-story
+  EXP: It is Saturday and our class has a small gift stall in the school hall. My name is Sam and I bring seven painted mugs. My best mug is from Italy, so that one stays on my desk at home. My friend Anna brings paper planes, and my little sister likes a yellow plane. Anna gives the yellow plane to my sister for free.
+  GOT: It is Saturday and our class has a small gift stall in the school hall. My name is Sam and I bring seven painted mugs. My best mug is from Italy, so that one stays on my desk at home. My friend Anna brings paper planes, and my little sister likes a yellow plane. Anna gives the yellow plane to my sister for free.
+[DIFF] r3-boss
+  EXP: My name is Dan. I have got fourteen comics at home, but today I bring five in my school bag. My favourite comic is from Spain.
+  GOT: My name is Dan. I have got 14 comics at home, but today I bring 5 in my school bag. My favorite comic is from Spain.
+[OK] v-warm1
+  EXP: My cousin has got a green helmet.
+  GOT: My cousin has got a green helmet.
+[OK] v-warm2
+  EXP: My sister has got a scarf.
+  GOT: My sister has got a scarf.
+[OK] v-01
+  EXP: I am in Year five at this school.
+  GOT: I am in year five at this school.
+[OK] v-02
+  EXP: My skateboard is in the hall.
+  GOT: My skateboard is in the hall.
+[OK] v-03
+  EXP: Our new badges are on the table.
+  GOT: Our new badges are on the table.
+[OK] v-04
+  EXP: Have your cousins got a blue camera?
+  GOT: Have your cousins got a blue camera?
+[OK] v-05
+  EXP: Has your sister got a red scarf?
+  GOT: Has your sister got a red scarf?
+[OK] v-06
+  EXP: My uncle has got a cool collection of coins.
+  GOT: My uncle has got a cool collection of coins.
+[OK] v-07
+  EXP: Tom and I have got new trainers for PE.
+  GOT: Tom and I have got new trainers for PE.
+[OK] v-08
+  EXP: Has your friend got a bike? No, he hasn't.
+  GOT: Has your friend got a bike? No, he hasn't.
+[OK] v-09
+  EXP: Have the boys got their helmets? No, they haven't.
+  GOT: Have the boys got their helmets? No, they haven't.
+[OK] v-10
+  EXP: My friends are in the art room.
+  GOT: My friends are in the art room.
+[OK] f-warm1
+  EXP: Look over there! That red bus is big.
+  GOT: Look over there. That red bus is big.
+[OK] f-warm2
+  EXP: One child, two children. One woman, two women.
+  GOT: One child, two children. One woman, two women.
+[OK] f-01
+  EXP: I have got an old stamp from Greece.
+  GOT: I have got an old stamp from Greece.
+[OK] f-02
+  EXP: Can I have a yellow ruler, please?
+  GOT: Can I have a yellow ruler, please?
+[OK] f-03
+  EXP: This badge here in my hand is for you.
+  GOT: This badge here in my hand is for you.
+[OK] f-04
+  EXP: Look over there! That shop sells great comics.
+  GOT: Look over there. That shop sells great comics.
+[OK] f-05
+  EXP: These postcards here on my desk are from Italy.
+  GOT: These postcards here on my desk are from Italy.
+[OK] f-06
+  EXP: Look over there! Those boys play football in the park.
+  GOT: Look over there. Those boys play football in the park.
+[OK] f-07
+  EXP: The shop has got five brushes on the shelf.
+  GOT: The shop has got five brushes on the shelf.
+[OK] f-08
+  EXP: There are three red buses at the stop.
+  GOT: There are three red buses at the stop.
+[OK] f-09
+  EXP: The two men in the park are my uncles.
+  GOT: The two men in the park are my uncles.
+[OK] f-10
+  EXP: Three funny mice are under the table.
+  GOT: Three funny mice are under the table.
+[OK] w-01
+  EXP: We sing songs and play instruments in music.
+  GOT: We sing songs and play instruments in music.
+[OK] w-02
+  EXP: I use a rubber to rub out pencil mistakes.
+  GOT: I use a rubber to rub out pencil mistakes.
+[OK] w-03
+  EXP: I wear a scarf round my neck when it is cold.
+  GOT: I wear a scarf round my neck when it is cold.
+[OK] w-04
+  EXP: I wear gloves on my hands in winter.
+  GOT: I wear gloves on my hands in winter.
+[OK] w-05
+  EXP: Leo is from France. He is French.
+  GOT: Leo is from France. He is French.
+[OK] w-06
+  EXP: Emma is from the UK. She is British.
+  GOT: Emma is from the UK. She is British.
+[OK] w-07
+  EXP: Mia is from Australia. She is Australian.
+  GOT: Mia is from Australia. She is Australian.
+[DIFF] w-08
+  EXP: Forty-six.
+  GOT: 46.
+[DIFF] w-09
+  EXP: Sixty-seven.
+  GOT: 6 to 7
+[DIFF] w-10
+  EXP: Fifty-eight.
+  GOT: 58
+[OK] s-01
+  EXP: Hi! How do you spell your name?
+  GOT: Hi. How do you spell your name?
+[OK] s-02
+  EXP: I am from Italy. Where are you from?
+  GOT: I am from Italy. Where are you from?
+[OK] s-03
+  EXP: Are you and Sam in the same class?
+  GOT: Are you and Sam in the same class?
+[OK] s-04
+  EXP: What is your favourite school subject?
+  GOT: What is your favourite school subject?
+[OK] s-05
+  EXP: Can your brother ride a bike?
+  GOT: Can your brother ride a bike?
+[DIFF] s-06
+  EXP: Is your sister in Year six?
+  GOT: is your sister in year 6.
+[OK] s-07
+  EXP: I am ten. How old are you?
+  GOT: I am ten. How old are you?
+[OK] s-08
+  EXP: Have you got a pet cat?
+  GOT: Have you got a pet cat?
+[OK] sh-11
+  EXP: Hello! How can I help you?
+  GOT: Hello. How can I help you?
+[OK] sh-12
+  EXP: Which colour would you like?
+  GOT: Which colour would you like?
+[OK] sh-13
+  EXP: Where is this key ring from?
+  GOT: Where is this key ring from?
+[OK] sh-14
+  EXP: How much is one key ring?
+  GOT: How much is one key ring?
+[OK] sh-15
+  EXP: Can I have two key rings, please?
+  GOT: Can I have two key rings, please?
+[OK] sh-21
+  EXP: What would you like today?
+  GOT: What would you like today?
+[OK] sh-22
+  EXP: Would you like the red scarf or the blue one?
+  GOT: Would you like the red scarf or the blue one?
+[OK] sh-23
+  EXP: Where is this scarf from?
+  GOT: Where is this scarf from?
+[OK] sh-24
+  EXP: How much is this blue scarf?
+  GOT: How much is this blue scarf?
+[OK] sh-25
+  EXP: Can I have the scarf and this two-pound badge, please?
+  GOT: Can I have the scarf and this two pound badge, please?
+[OK] b-01
+  EXP: Pablo is from Spain. He is Spanish.
+  GOT: Pablo is from Spain. He is Spanish.
+[DIFF] b-02
+  EXP: Forty-two.
+  GOT: 42
+[OK] b-03
+  EXP: How much is this teddy bear? It is six pounds.
+  GOT: How much is this teddy bear? It is six pounds.

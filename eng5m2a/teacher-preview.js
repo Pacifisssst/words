@@ -92,6 +92,7 @@ function reviewQuestion(question, explain) {
 }
 
 function reviewUnit(unit) {
+  if (unit.ch === MIDTERM_CHAPTER) return midtermReviewUnit(unit);
   if (unit.id === AT_HOME_STORY_ID) return reviewAtHomeStory();
   if (unit.id === 'c17-write') return `<p>Задание: составь рассказ о своей коллекции на 40–50 слов.</p>
     <p>Нажмите «Пройти как ученик», чтобы открыть конструктор рассказа и проверить все шаги.</p>`;

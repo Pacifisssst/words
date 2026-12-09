@@ -367,6 +367,7 @@ body{background:var(--bg)}
 <link rel="stylesheet" href="at-the-shop.css">
 <link rel="stylesheet" href="progress-check-2.css">
 <link rel="stylesheet" href="at-home.css">
+<link rel="stylesheet" href="midterm-prep.css">
 <link rel="stylesheet" href="teacher-preview.css">
 </head>
 <body>
@@ -971,8 +972,10 @@ function home(){
   app.toggleAttribute('data-shop-path', CH === SHOP_CHAPTER);
   app.toggleAttribute('data-pc2-path', CH === PC2_CHAPTER);
   app.toggleAttribute('data-at-home-path', CH === AT_HOME_CHAPTER);
+  app.toggleAttribute('data-midterm-path', CH === MIDTERM_CHAPTER);
   app.removeAttribute('data-shop');
   app.removeAttribute('data-at-home');
+  app.removeAttribute('data-midterm');
   markShopActive(false);
   markAtHomeActive(false);
   if(!CH)return chapters();
@@ -986,7 +989,7 @@ function home(){
   app.innerHTML=`${topbar(doneN,total)}
   <main class="wrap">
     <button class="chback" id="back">← Все главы</button>
-    ${CH===AT_HOME_CHAPTER?atHomeChapterHeader():CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
+    ${CH===MIDTERM_CHAPTER?midtermChapterHeader():CH===AT_HOME_CHAPTER?atHomeChapterHeader():CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
       <div class="shop-path-art">${shopScene('cover','Марта в магазине Грогу.')}</div>
       <p class="shop-path-lead">Сначала познакомься со словами. Потом вспомни их и купи сувенир у Грогу.</p>`:
     `<div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
@@ -1170,6 +1173,7 @@ function songScreen(keep){
 
 function intro(i){
   const u=UNITS[i];
+  if(u.ch===MIDTERM_CHAPTER)return midtermIntro(i);
   if(u.ch===AT_HOME_CHAPTER)return atHomeIntro(i);
   if(u.ch===PC2_CHAPTER)return pc2Intro(i);
   if(u.ch===SHOP_CHAPTER)return lesson(i);
@@ -1209,6 +1213,7 @@ function ask(){
   const q=L.q=L.queue[0],market=L.u.ch===MARKET_CHAPTER;
   if(q.shopCard)return shopDiscover(q);
   if(q.atHomeCustom)return renderAtHomeCustom(q);
+  if(q.mpCustom)return renderMidtermCustom(q);
   app.toggleAttribute('data-market', market);
   if(q.type==='discover')return market?marketDiscover(q):collectionDiscovery(q);
   L.ans=q.type==='build'?[]:null;L.hintShown=false;L.locked=false;
@@ -1379,6 +1384,7 @@ function lost(){
   document.getElementById('hm').onclick=home;
 }
 function finish(){
+  if(L.u.ch===MIDTERM_CHAPTER)return midtermFinish();
   const market=L.u.ch===MARKET_CHAPTER;
   if(L.u.id===MARKET_PORTFOLIO&&!L.portfolioReady)return marketPortfolio();
   const first=L.total,acc=Math.round(first/(first+L.mist)*100);
@@ -1457,6 +1463,7 @@ function mine(){
   app.removeAttribute('data-market');
   app.removeAttribute('data-shop');
   app.removeAttribute('data-at-home');
+  app.removeAttribute('data-midterm');
   const orderedUnits=CHS.flatMap(c=>chUnits(c.id).map(([u])=>u));
   const t=save.t||{},doneN=UNITS.filter(u=>levelStars(u.id)).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
   const waiting=(save.queue||[]).length;
@@ -1484,7 +1491,7 @@ addEventListener('keydown',e=>{
   if(!L||L.q?.say||!document.getElementById('chk')||e.target?.closest?.('.market-audio'))return;
   const sh=document.getElementById('sh');
   if(e.key==='Enter'){e.preventDefault();if(sh&&sh.classList.contains('show'))document.getElementById('nx').click();
-    else if(!document.getElementById('chk').disabled)check();return}
+    else if(!document.getElementById('chk').disabled)document.getElementById('chk').click();return}
   if(L.locked||L.q.type==='text')return;
   if(L.q.type==='choice'&&/^[1-4]$/.test(e.key)){const b=app.querySelector(`.opt[data-o="${+e.key-1}"],.picopt[data-o="${+e.key-1}"]`);if(b)b.click()}
 });
@@ -1499,6 +1506,7 @@ addEventListener('keydown',e=>{
 <script src="at-the-shop.js"></script>
 <script src="progress-check-2.js"></script>
 <script src="at-home.js"></script>
+<script src="midterm-prep.js"></script>
 <script src="teacher-preview.js"></script>
 <script>
 if (teacherTest) {
