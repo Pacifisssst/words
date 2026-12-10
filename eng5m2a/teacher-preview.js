@@ -106,9 +106,10 @@ function reviewUnit(unit) {
       unit.ch === MARKET_CHAPTER ? marketClip(word) : collectionAudio(word.id))).join('');
   const pc2 = unit.ch === PC2_CHAPTER;
   const ah = unit.ch === AT_HOME_CHAPTER;
-  return `<p class="review-intro">${pc2 ? 'Страница 44 · упражнение '+unit.exercise : ah ? 'Module 3a · At home · с. 46–47' : 'Один вариант уровня. При новом запуске некоторые задания могут меняться.'}</p>
+  const wb26 = typeof WB26_CHAPTER !== 'undefined' && unit.ch === WB26_CHAPTER;
+  return `<p class="review-intro">${pc2 ? 'Страница 44 · упражнение '+unit.exercise : ah ? 'Module 3a · At home · с. 46–47' : wb26 ? esc(unit.ref) : 'Один вариант уровня. При новом запуске некоторые задания могут меняться.'}</p>
     ${study ? `<h2>${unit.id==='shop-phrases'?'Фразы':'Слова'}</h2><ul class="review-study">${study}</ul>` : ''}
-    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(question => reviewQuestion(question,pc2 || ah)).join('')}</ol>
+    <ol class="review-questions">${questions.filter(q => q.type !== 'discover').map(question => reviewQuestion(question,pc2 || ah || wb26)).join('')}</ol>
     ${unit.id==='shop-dialogue' ? `<details><summary>Текст диалога</summary><ol>${SHOP_MODEL.map(([line]) => `<li lang="en">${esc(line)}</li>`).join('')}</ol></details>` : ''}
     ${unit.id==='3a-tower' ? `<details><summary>Отрывки Live High Up!</summary><ol>${AT_HOME_TOWER_STATEMENTS.map(s => `<li lang="en">${esc(s.quoteEn)}</li>`).join('')}</ol></details>` : ''}
     ${unit.id === MARKET_PORTFOLIO ? '<p>В конце уровня ученики составляют две реплики о своих остановках на карте.</p>' : ''}`;

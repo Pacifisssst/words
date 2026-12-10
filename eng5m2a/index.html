@@ -368,6 +368,7 @@ body{background:var(--bg)}
 <link rel="stylesheet" href="progress-check-2.css">
 <link rel="stylesheet" href="at-home.css">
 <link rel="stylesheet" href="midterm-prep.css">
+<link rel="stylesheet" href="wb26-28.css">
 <link rel="stylesheet" href="teacher-preview.css">
 </head>
 <body>
@@ -956,6 +957,13 @@ function yesNo(text,yes,go){
 // CH — открытая глава; пусто — экран выбора. Уровни остаются в одном UNITS (индексы общие).
 let CH=null;
 const chUnits=c=>UNITS.map((u,i)=>[u,i]).filter(([u])=>u.ch===c);
+function canSeeChapter(c){
+  if(!c||!c.onlyFor)return true;
+  if(TEST)return true;
+  return !!(save.pupil&&c.onlyFor.includes(save.pupil.id));
+}
+const visibleChapters=()=>CHS.filter(canSeeChapter);
+const visibleUnits=()=>{const ids=new Set(visibleChapters().map(c=>c.id));return UNITS.filter(u=>ids.has(u.ch))};
 const topbar=(n,total)=>`<header class="top"><div class="wrap">
     <div class="logo${TEST?' t':''}" id="lg" style="cursor:pointer">Meow <i>English</i>${TEST?' <span class="testtag">ТЕСТ</span>':''}</div>
     <div class="pill st" title="Пройдено уровней">${IC.star}${n}/${total}</div>
@@ -973,6 +981,7 @@ function home(){
   app.toggleAttribute('data-pc2-path', CH === PC2_CHAPTER);
   app.toggleAttribute('data-at-home-path', CH === AT_HOME_CHAPTER);
   app.toggleAttribute('data-midterm-path', CH === MIDTERM_CHAPTER);
+  app.toggleAttribute('data-wb26-path', CH === WB26_CHAPTER);
   app.removeAttribute('data-shop');
   app.removeAttribute('data-at-home');
   app.removeAttribute('data-midterm');
@@ -981,6 +990,7 @@ function home(){
   if(!CH)return chapters();
   if(CH === MARKET_CHAPTER)return marketHome();
   const list=chUnits(CH),ch=CHS.find(c=>c.id===CH);
+  if(!canSeeChapter(ch)){CH=null;return chapters()}
   const newChapter=CH===LESSON_RELEASE.chapter;
   const collectionChapter=CH===COLLECTION_CHAPTER;
   const total=list.length,doneN=list.filter(([u])=>levelStars(u.id)).length;
@@ -989,7 +999,7 @@ function home(){
   app.innerHTML=`${topbar(doneN,total)}
   <main class="wrap">
     <button class="chback" id="back">← Все главы</button>
-    ${CH===MIDTERM_CHAPTER?midtermChapterHeader():CH===AT_HOME_CHAPTER?atHomeChapterHeader():CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
+    ${CH===WB26_CHAPTER?wb26ChapterHeader():CH===MIDTERM_CHAPTER?midtermChapterHeader():CH===AT_HOME_CHAPTER?atHomeChapterHeader():CH===PC2_CHAPTER?pc2ChapterHeader():CH===SHOP_CHAPTER?`<h1 class="shop-path-title" lang="en">${SHOP_TITLE}</h1>
       <div class="shop-path-art">${shopScene('cover','Марта в магазине Грогу.')}</div>
       <p class="shop-path-lead">Сначала познакомься со словами. Потом вспомни их и купи сувенир у Грогу.</p>`:
     `<div class="hello">${collectionChapter?'<img class="collection-hero" src="img/collections/writing.webp" alt="Кот пишет огромным карандашом.">':pic(CH==='2a'?'hi':'gift')}<div class="bubble">${collectionChapter
@@ -1039,16 +1049,20 @@ function levelStars(id) {
 function chapterCard(chapter, done, total) {
   const action = done === total ? 'Повторить' : done ? 'Продолжить' : 'Начать';
   const label = chapter.label || chapter.id;
-  return `<button class="chbtn" data-c="${chapter.id}" style="--c:${chapter.c};--cd:${chapter.cd}">
+  const personalTag = chapter.onlyFor ? `<span class="wb26-only-pill">${TEST ? '🎯 для Леры' : '🎯 Личное'}</span>` : '';
+  return `<button class="chbtn${chapter.onlyFor ? ' wb26-personal' : ''}" data-c="${chapter.id}" style="--c:${chapter.c};--cd:${chapter.cd}">
     <span class="big${label.length > 2 ? ' wide' : ''}">${label}</span>
-    <span class="t"><b>${chapter.title}${chapter.release ? ' ' + newLessonBadge(chapter.release) : ''}</b>
+    <span class="t"><b>${chapter.title}${personalTag}${chapter.release ? ' ' + newLessonBadge(chapter.release) : ''}</b>
     <small>${esc(chapter.sub)}</small><span class="pr">${IC.star}${done} из ${total} · ${action}</span></span></button>`;
 }
 function chapters(){
-  app.innerHTML=`${topbar(UNITS.filter(u=>levelStars(u.id)).length,UNITS.length)}
+  const visCh=visibleChapters(),visU=visibleUnits();
+  const codeBanner=(!save.pupil&&!TEST)?`<div class="code-signin-bar"><span>🔑 Есть личный код? Войди, чтобы увидеть свои задания и сохранять звёзды.</span><button class="btn blue" id="enter-code">Войти</button></div>`:'';
+  app.innerHTML=`${topbar(visU.filter(u=>levelStars(u.id)).length,visU.length)}
   <main class="wrap">
     <div class="hello">${pic('hi')}<div class="bubble">Новые уроки — <b>сверху</b>. Выбирай нужную тему.</div></div>
-    <div class="chs">${CHS.map(c=>{
+    ${codeBanner}
+    <div class="chs">${visCh.map(c=>{
       const units=chUnits(c.id);
       return chapterCard(c,units.filter(([u])=>levelStars(u.id)).length,units.length);
     }).join('')}</div>
@@ -1056,6 +1070,7 @@ function chapters(){
     <div style="height:40px"></div>
   </main>`;
   topEvents();
+  const ec=document.getElementById('enter-code');if(ec)ec.onclick=()=>{sTap();askName(home)};
   app.querySelectorAll('.chbtn[data-c]').forEach(b=>b.onclick=()=>{sTap();
     openLessonChapter(b.dataset.c)});
   document.getElementById('mine').onclick=()=>{sTap();save.pupil?mine():askName(mine)};
@@ -1173,6 +1188,7 @@ function songScreen(keep){
 
 function intro(i){
   const u=UNITS[i];
+  if(u.ch===WB26_CHAPTER)return wb26Intro(i);
   if(u.ch===MIDTERM_CHAPTER)return midtermIntro(i);
   if(u.ch===AT_HOME_CHAPTER)return atHomeIntro(i);
   if(u.ch===PC2_CHAPTER)return pc2Intro(i);
@@ -1464,8 +1480,9 @@ function mine(){
   app.removeAttribute('data-shop');
   app.removeAttribute('data-at-home');
   app.removeAttribute('data-midterm');
-  const orderedUnits=CHS.flatMap(c=>chUnits(c.id).map(([u])=>u));
-  const t=save.t||{},doneN=UNITS.filter(u=>levelStars(u.id)).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
+  const orderedUnits=visibleChapters().flatMap(c=>chUnits(c.id).map(([u])=>u));
+  const visU=visibleUnits();
+  const t=save.t||{},doneN=visU.filter(u=>levelStars(u.id)).length,boss=!!save.u.boss,boss2=!!save.u['b-boss'];
   const waiting=(save.queue||[]).length;
   const d=ms=>{const x=new Date(ms);return x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
   app.innerHTML=`<div class="wrap"><div class="lbar"><button class="iconbtn" id="x" aria-label="На карту">${IC.close}</button></div>
@@ -1475,7 +1492,7 @@ function mine(){
         <button class="hintbtn" id="cn" style="padding:2px 0;margin:0;font-size:14px">Это не я</button></div></div>
       <ul>${orderedUnits.map((u,i)=>{const st=levelStars(u.id);return `${!i||orderedUnits[i-1].ch!==u.ch?`<li class="chhead">Глава ${CHS.find(c=>c.id===u.ch).label||u.ch} · ${CHS.find(c=>c.id===u.ch).title}</li>`:''}<li><span class="nm2">${u.name}</span>
         ${st?`<span class="st">${[1,2,3].map(k=>`<span style="color:${k<=st?'var(--gold)':'var(--line)'}">${IC.star}</span>`).join('')}</span><span class="tm">${t[u.id]?d(t[u.id]):''}</span>`:'<span class="no">не пройден</span>'}</li>`}).join('')}</ul>
-      <div class="sum"><span>Пройдено: ${doneN} из ${UNITS.length}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
+      <div class="sum"><span>Пройдено: ${doneN} из ${visU.length}</span><span class="big ${boss?'':'not'}">${boss?'Стена взята':'Стена ждёт'}</span><span class="big ${boss2?'':'not'}">${boss2?'Микс пройден':'Микс ждёт'}</span></div>
       <div class="sum" style="margin-top:6px"><span>Очки</span><span style="color:var(--gold-d);display:flex;align-items:center;gap:4px">${IC.bolt}${save.xp}</span></div>
       <div class="now">Экран открыт: ${d(Date.now())}</div>
     </div>
@@ -1507,6 +1524,7 @@ addEventListener('keydown',e=>{
 <script src="progress-check-2.js"></script>
 <script src="at-home.js"></script>
 <script src="midterm-prep.js"></script>
+<script src="wb26-28.js"></script>
 <script src="teacher-preview.js"></script>
 <script>
 if (teacherTest) {
