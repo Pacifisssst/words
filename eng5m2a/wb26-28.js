@@ -40,6 +40,7 @@ function wb26Build(prompt, rightTiles, extra = {}) {
     audioAfter: extra.audioAfter || '',
     pron: extra.pron || null,
     wb26Makeover: extra.wb26Makeover || null,
+    wb26Wave: extra.wb26Wave || null,
     diagnose: extra.diagnose || null
   };
 }
@@ -70,28 +71,79 @@ function wb26Choice(optsObj) {
   });
 }
 
+const WB26_HERO_DATA = {
+  batman: { name: 'Batman', badge: '1 герой = he', items: { 'super car': 1, cloak: 1, ring: 0, 'magic wand': 0, bow: 0 } },
+  frodo: { name: 'Frodo', badge: '1 герой = he', items: { 'super car': 0, cloak: 1, ring: 1, 'magic wand': 0, bow: 0 } },
+  harry: { name: 'Harry Potter', badge: '1 герой = he', items: { 'super car': 0, cloak: 1, ring: 0, 'magic wand': 1, bow: 0 } },
+  robin: { name: 'Robin Hood', badge: '1 герой = he', items: { 'super car': 0, cloak: 1, ring: 0, 'magic wand': 0, bow: 1 } }
+};
+
+const WB26_HERO_ITEMS = [
+  ['super car', '🚗 super car'],
+  ['cloak', '🧥 cloak'],
+  ['ring', '💍 ring'],
+  ['magic wand', '🪄 magic wand'],
+  ['bow', '🏹 bow']
+];
+
 function wb26HeroesTable(highlightCols = []) {
+  const focusCols = highlightCols.length ? highlightCols : ['harry'];
+  const orderedCols = focusCols.includes('robin') && focusCols.includes('batman')
+    ? ['robin', 'batman']
+    : focusCols;
+  const heroes = orderedCols.map(k => ({ key: k, ...WB26_HERO_DATA[k] })).filter(h => h.name);
+  const single = heroes.length === 1;
+  const titleText = single ? heroes[0].name : heroes.map(h => h.name).join(' + ');
+  const countPill = single ? '1 герой = he' : `${heroes.length} героя = they`;
+
+  const focusRows = WB26_HERO_ITEMS.map(([key, label]) => {
+    const anyYes = heroes.some(h => h.items[key]);
+    const badges = heroes.map(h => {
+      const ok = !!h.items[key];
+      const who = single ? (ok ? 'Есть' : 'Нет') : `${h.name.split(' ')[0]}`;
+      return `<span class="wb26-hf-mark ${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${esc(who)}</span>`;
+    }).join('');
+    return `<div class="wb26-hf-row${anyYes ? ' has-yes' : ''}">
+      <span class="wb26-hf-item" lang="en">${esc(label)}</span>
+      <div class="wb26-hf-badges">${badges}</div>
+    </div>`;
+  }).join('');
+
   const hl = col => (highlightCols.includes(col) ? ' class="hl"' : '');
   const cell = (col, ok) => `<td${hl(col)}><span class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'}</span></td>`;
-  return `<div class="wb26-tbl-wrap">
-    <table class="wb26-tbl" aria-label="Таблица героев из РТ стр. 27">
-      <thead>
-        <tr>
-          <th>Предмет</th>
-          <th${hl('batman')}>Batman</th>
-          <th${hl('frodo')}>Frodo</th>
-          <th${hl('harry')}>Harry</th>
-          <th${hl('robin')}>Robin</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>super car</td>${cell('batman', 1)}${cell('frodo', 0)}${cell('harry', 0)}${cell('robin', 0)}</tr>
-        <tr><td>cloak</td>${cell('batman', 1)}${cell('frodo', 1)}${cell('harry', 1)}${cell('robin', 1)}</tr>
-        <tr><td>ring</td>${cell('batman', 0)}${cell('frodo', 1)}${cell('harry', 0)}${cell('robin', 0)}</tr>
-        <tr><td>magic wand</td>${cell('batman', 0)}${cell('frodo', 0)}${cell('harry', 1)}${cell('robin', 0)}</tr>
-        <tr><td>bow</td>${cell('batman', 0)}${cell('frodo', 0)}${cell('harry', 0)}${cell('robin', 1)}</tr>
-      </tbody>
-    </table>
+  const fullTable = `<details class="wb26-heroes-all">
+    <summary><span>📋 Показать всю таблицу из РТ (4 героя)</span><span>▼</span></summary>
+    <div class="wb26-tbl-wrap">
+      <table class="wb26-tbl" aria-label="Таблица героев из РТ стр. 27">
+        <thead>
+          <tr>
+            <th>Предмет</th>
+            <th${hl('batman')}>Batman</th>
+            <th${hl('frodo')}>Frodo</th>
+            <th${hl('harry')}>Harry</th>
+            <th${hl('robin')}>Robin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>super car</td>${cell('batman', 1)}${cell('frodo', 0)}${cell('harry', 0)}${cell('robin', 0)}</tr>
+          <tr><td>cloak</td>${cell('batman', 1)}${cell('frodo', 1)}${cell('harry', 1)}${cell('robin', 1)}</tr>
+          <tr><td>ring</td>${cell('batman', 0)}${cell('frodo', 1)}${cell('harry', 0)}${cell('robin', 0)}</tr>
+          <tr><td>magic wand</td>${cell('batman', 0)}${cell('frodo', 0)}${cell('harry', 1)}${cell('robin', 0)}</tr>
+          <tr><td>bow</td>${cell('batman', 0)}${cell('frodo', 0)}${cell('harry', 0)}${cell('robin', 1)}</tr>
+        </tbody>
+      </table>
+    </div>
+  </details>`;
+
+  return `<div class="wb26-hero-focus-wrap">
+    <div class="wb26-hero-focus-card" aria-label="Карточка героя из РТ стр. 27">
+      <div class="wb26-hf-head">
+        <span class="wb26-hf-title">🦸 ${esc(titleText)}</span>
+        <span class="wb26-hf-pill">${esc(countPill)}</span>
+      </div>
+      <div class="wb26-hf-rows">${focusRows}</div>
+    </div>
+    ${fullTable}
   </div>`;
 }
 
@@ -880,6 +932,7 @@ function wb26RewriteQuestions() {
         book: 'РТ с. 28 · упр. 6 (2)',
         qid: 'wb28-ex6-2',
         wb26Makeover: [['That', 1], ['woman', 1], ['has got', 1], ['a', 1], ['pink', 0], ['scarf.', 1]],
+        wb26Wave: [['That', 'Those', 'change'], ['woman', 'women', 'change'], ['has got', 'have got', 'change'], ['a', '', 'drop'], ['pink', 'pink', 'keep'], ['scarf.', 'scarves.', 'change']],
         show: pc2Visual(wb26Obj('woman', 'Женщина'), 'object'),
         pron: [
           ['women', 'уи́мин', 'audio/2b/woman-p.mp3'],
@@ -902,6 +955,7 @@ function wb26RewriteQuestions() {
         book: 'РТ с. 28 · упр. 6 (3)',
         qid: 'wb28-ex6-3',
         wb26Makeover: [['This', 1], ['bus', 1], ['is', 1], ['blue.', 0]],
+        wb26Wave: [['This', 'These', 'change'], ['bus', 'buses', 'change'], ['is', 'are', 'change'], ['blue.', 'blue.', 'keep']],
         extraTiles: ['This', 'is'],
         ru: 'Эти автобусы синие.',
         audioAfter: wb26Audio('these-buses'),
@@ -920,6 +974,7 @@ function wb26RewriteQuestions() {
       prompt: 'Переделай во множественное число: «That man is a doctor.»',
       wb26Gap: '[1] ___ [2] ___ are doctors.',
       wb26Makeover: [['That', 1], ['man', 1], ['is', 1], ['a', 1], ['doctor.', 1]],
+      wb26Wave: [['That', 'Those', 'change'], ['man', 'men', 'change'], ['is', 'are', 'change'], ['a', '', 'drop'], ['doctor.', 'doctors.', 'change']],
       audioAfter: wb26Audio('those-men'),
       opts: ['Those … men', 'Those … mans', 'These … man'],
       trapWhy: {
@@ -935,6 +990,7 @@ function wb26RewriteQuestions() {
       prompt: 'Переделай во множественное число: «A superhero has got special powers.»',
       wb26Gap: '[1] ___ [2] ___ special powers.',
       wb26Makeover: [['A', 1], ['superhero', 1], ['has got', 1], ['special powers.', 0]],
+      wb26Wave: [['A', '', 'drop'], ['superhero', 'Superheroes', 'change'], ['has got', 'have got', 'change'], ['special powers.', 'special powers.', 'keep']],
       audioAfter: wb26Audio('superheroes'),
       opts: [
         'Superheroes … have got',
@@ -954,6 +1010,7 @@ function wb26RewriteQuestions() {
       prompt: 'Переделай конец фразы «I have got a toy mouse.» во множественное число:',
       wb26Gap: 'We (I) have got ___.',
       wb26Makeover: [['I', 1], ['have got', 0], ['a', 1], ['toy', 0], ['mouse.', 1]],
+      wb26Wave: [['I', 'We (I)', 'change'], ['have got', 'have got', 'keep'], ['a', '', 'drop'], ['toy', 'toy', 'keep'], ['mouse.', 'mice.', 'change']],
       audioAfter: wb26Audio('toy-mice'),
       opts: ['toy mice', 'a toy mouses', 'toys mice'],
       trapWhy: {
@@ -969,6 +1026,7 @@ function wb26RewriteQuestions() {
       prompt: 'Переделай во множественное число: «This is a helmet and that is a watch.»',
       wb26Gap: '[1] ___ helmets and [2] ___ watches.',
       wb26Makeover: [['This is', 1], ['a helmet', 1], ['and', 0], ['that is', 1], ['a watch.', 1]],
+      wb26Wave: [['This is', 'These are', 'change'], ['a', '', 'drop'], ['helmet', 'helmets', 'change'], ['and', 'and', 'keep'], ['that is', 'those are', 'change'], ['a', '', 'drop'], ['watch.', 'watches.', 'change']],
       audioAfter: wb26Audio('helmets-watches'),
       opts: [
         'These are … those are',
@@ -1377,14 +1435,1017 @@ function wb26ChapterHeader() {
   </div>`;
 }
 
-// ====== Разминка-введение (2 интерактивных шага, нельзя случайно пролистать) ======
+// ====== Воспроизводимые анимированные грамматические сцены (Animated Grammar + FLIP) ======
+function wb26AgSound(kind) {
+  if (typeof tone !== 'function' || typeof slide !== 'function') return;
+  if (kind === 'focus') tone([587], 0.08, 'sine', 0.08);
+  else if (kind === 'lift') slide(440, 660, 0.22, 'triangle', 0.08);
+  else if (kind === 'land') tone([659, 880], 0.11, 'triangle', 0.10);
+  else if (kind === 'morph') tone([523, 659], 0.10, 'sine', 0.09);
+  else if (kind === 'vanish') slide(620, 390, 0.18, 'sine', 0.06);
+  else if (kind === 'done') tone([523, 659, 784], 0.11, 'triangle', 0.10);
+}
+
+const wb26AgTok = (id, text, cls = '', extra = '') =>
+  `<span class="wb26-ag-tok${cls ? ' ' + cls : ''}" data-ag-tok="${esc(id)}"${extra}>${text}</span>`;
+
+const wb26AgLetters = (word, states) =>
+  `<div class="wb26-ag-letters" lang="en">${[...word].map((ch, i) =>
+    `<span class="wb26-ag-letter${states[i] ? ' ' + states[i] : ''}">${esc(ch)}</span>`).join('')}</div>`;
+
+const WB26_STAGES = {
+  'wb26-wellington': {
+    scenes: [
+      {
+        id: 'prefix',
+        tab: '1. Ловушка un-',
+        audio: wb26Audio('wellington-text'),
+        audioLabel: 'Озвучка открытки',
+        hasArc: true,
+        beats: [
+          {
+            sound: 'focus',
+            note: 'В открытке написано: новозеландцы тёплые и friendly (дружелюбные). Приставка un- («НЕ») ждёт наверху.',
+            render: () => `
+              <div class="wb26-ag-dock">${wb26AgTok('un', '🧲 un- («НЕ»)', 'magnet')}</div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('w1', 'New Zealanders', 'muted')}
+                ${wb26AgTok('w2', 'are', 'muted')}
+                ${wb26AgTok('w3', 'warm and', 'muted')}
+                ${wb26AgTok('friendly', 'friendly')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill ok">😊 дружелюбные</span></div>`
+          },
+          {
+            sound: 'focus',
+            note: 'Слово friendly (дружелюбные) — это ПРАВДА в тексте. Но в задании 2b (2) на него летит красный магнит un-!',
+            render: () => `
+              <div class="wb26-ag-dock">${wb26AgTok('un', '🧲 un- («НЕ»)', 'magnet')}</div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('w1', 'New Zealanders', 'muted')}
+                ${wb26AgTok('w2', 'are', 'muted')}
+                ${wb26AgTok('w3', 'warm and', 'muted')}
+                ${wb26AgTok('friendly', 'friendly', 'good')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill ok">😊 warm and friendly = дружелюбные</span></div>`
+          },
+          {
+            sound: 'land',
+            arcTarget: 'un',
+            arcColor: 'red',
+            note: 'Щёлк! Магнит un- встал спереди и перевернул смысл наоборот: unfriendly = НЕдружелюбные (→ FALSE)!',
+            render: () => `
+              <div class="wb26-ag-dock"><span class="wb26-ag-tok ghost">un- приклеилась</span></div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('w1', 'New Zealanders', 'muted')}
+                ${wb26AgTok('w2', 'are', 'muted')}
+                ${wb26AgTok('w3', 'warm and', 'muted')}
+                <span class="wb26-ag-wordpair">${wb26AgTok('un', 'un-', 'magnet joined-left', ' data-ag-arc="over"')}${wb26AgTok('friendly', 'friendly', 'bad joined-right')}</span>
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill bad">🙅 НЕдружелюбные! (→ FALSE)</span></div>`
+          }
+        ]
+      },
+      {
+        id: 'cities',
+        tab: '2. Два города',
+        audio: wb26Audio('wellington'),
+        audioLabel: 'Озвучка: Wellington',
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Оба слова похожи на вид: начинаются на W и заканчиваются на -ington. Сравни их по буквам!',
+            render: () => `<div class="wb26-ag-compare">
+              <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇳🇿 В открытке (Новая Зеландия):</div>${wb26AgLetters('Wellington', [])}</div>
+              <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇺🇸 В задании 2b (ловушка):</div>${wb26AgLetters('Washington', [])}</div>
+            </div>`
+          },
+          {
+            sound: 'focus',
+            note: 'Первая буква W и хвост -ington одинаковые — из-за них глаза легко ошибаются!',
+            render: () => {
+              const edges = ['same', '', '', '', 'same', 'same', 'same', 'same', 'same', 'same'];
+              return `<div class="wb26-ag-compare">
+                <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇳🇿 В открытке:</div>${wb26AgLetters('Wellington', edges)}</div>
+                <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇺🇸 В задании 2b:</div>${wb26AgLetters('Washington', edges)}</div>
+              </div>`;
+            }
+          },
+          {
+            sound: 'done',
+            note: 'Смотри в середину: W-e-l-l-ington (в тексте ✅) ≠ W-a-s-h-ington (столица США ❌)! Поэтому 2b (1) = FALSE.',
+            render: () => {
+              const wel = ['same', 'ok', 'ok', 'ok', 'same', 'same', 'same', 'same', 'same', 'same'];
+              const was = ['same', 'bad', 'bad', 'bad', 'same', 'same', 'same', 'same', 'same', 'same'];
+              return `<div class="wb26-ag-compare">
+                <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇳🇿 В открытке ✅:</div>${wb26AgLetters('Wellington', wel)}</div>
+                <div class="wb26-ag-cmp-row"><div class="wb26-ag-cmp-lbl">🇺🇸 Ловушка 2b ❌:</div>${wb26AgLetters('Washington', was)}</div>
+              </div>`;
+            }
+          }
+        ]
+      }
+    ]
+  },
+  'wb26-havegot': {
+    scenes: [
+      {
+        id: 'heroes',
+        tab: '1. 1 герой vs 2',
+        audio: wb26Audio('robin-batman'),
+        audioLabel: 'Озвучка про героев',
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Сначала Гарри Поттер — один герой (1 = he). Какой глагол к нему подходит?',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('subj', '🧙‍♂️ Harry (1 = he)', 'blue')}
+                ${wb26AgTok('verb', '___', 'hot')}
+                ${wb26AgTok('obj', 'a magic wand.')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill">Один человек: he / she / it</span></div>`
+          },
+          {
+            sound: 'morph',
+            note: 'Гарри один (he) — к нему прищёлкивается has got (а «нет» = hasn’t got)!',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('subj', '🧙‍♂️ Harry (1 = he)', 'blue')}
+                ${wb26AgTok('verb', 'has got', 'good')}
+                ${wb26AgTok('obj', 'a magic wand.')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill ok">🔒 1 герой = he → has got</span></div>`
+          },
+          {
+            sound: 'land',
+            note: 'Теперь героев ДВОЕ: Robin Hood + Batman (= they). Сразу меняем has got → have got!',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('subj', '🦸‍♂️ Robin', 'purple')}
+                ${wb26AgTok('subj2', '+ Batman (2 = they)', 'purple')}
+                ${wb26AgTok('verb', 'have got', 'hot')}
+                ${wb26AgTok('obj', 'cloaks.')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill ok">🔓 2 героя = they → have got</span></div>`
+          }
+        ]
+      },
+      {
+        id: 'question',
+        tab: '2. Вопрос-прыжок',
+        audio: wb26Audio('have-parents'),
+        audioLabel: 'Озвучка вопроса',
+        hasArc: true,
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Обычное предложение: «У твоих родителей есть машина.»',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('y', 'Your')}
+                ${wb26AgTok('p', 'parents')}
+                ${wb26AgTok('helper', 'have')}
+                ${wb26AgTok('got', 'got')}
+                ${wb26AgTok('a', 'a')}
+                ${wb26AgTok('car', 'car')}
+                ${wb26AgTok('punct', '.')}
+              </div>`
+          },
+          {
+            sound: 'focus',
+            note: 'Parents с -s (мама И папа = they), поэтому берём have. Чтобы спросить, have готовится к прыжку!',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('y', 'Your')}
+                ${wb26AgTok('p', 'parents (they)', 'blue')}
+                ${wb26AgTok('helper', 'have', 'hot')}
+                ${wb26AgTok('got', 'got')}
+                ${wb26AgTok('a', 'a')}
+                ${wb26AgTok('car', 'car')}
+                ${wb26AgTok('punct', '.')}
+              </div>`
+          },
+          {
+            sound: 'lift',
+            arcTarget: 'helper',
+            note: 'Прыжок по дуге! Have перелетает вперёд перед your parents, а точка превращается в «?»!',
+            render: () => `
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('helper', 'Have', 'hot', ' data-ag-arc="over"')}
+                ${wb26AgTok('y', 'your')}
+                ${wb26AgTok('p', 'parents', 'blue')}
+                ${wb26AgTok('got', 'got')}
+                ${wb26AgTok('a', 'a')}
+                ${wb26AgTok('car', 'car')}
+                ${wb26AgTok('punct', '?', 'good wb26-ag-flip-y')}
+              </div>`
+          }
+        ]
+      }
+    ]
+  },
+  'wb26-plurals-this': {
+    scenes: [
+      {
+        id: 'plurals',
+        tab: '1. Живые окончания',
+        audio: wb26Audio('ladies-toys'),
+        audioLabel: 'Озвучка слов',
+        subpills: [
+          { label: 'y: lady / toy', beat: 0 },
+          { label: 'f → ves', beat: 2 },
+          { label: 'oo → ee', beat: 3 }
+        ],
+        beatAudio: b => (b === 2 ? wb26Audio('leaves-many') : b === 3 ? 'audio/2b/foot-p.mp3' : wb26Audio('ladies-toys')),
+        extraAudios: [wb26Audio('leaves-many'), 'audio/2b/foot-p.mp3'],
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Правило буквы Y! Перед y в слове lady стоит согласная d, а в слове toy — гласная o.',
+            render: () => `<div class="wb26-ag-morph-grid">
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/lady.webp" alt="Леди (одна)"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">d — согласная перед y</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part" data-ag-tok="l-stem">la</span>
+                    <span class="wb26-ag-part hot" data-ag-tok="l-d">d</span>
+                    <span class="wb26-ag-part" data-ag-tok="l-y">y</span>
+                  </div>
+                </div>
+              </div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/toy.webp" alt="Игрушка (одна)"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">o — гласная перед y</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part" data-ag-tok="t-stem">t</span>
+                    <span class="wb26-ag-part blue" data-ag-tok="t-o">o</span>
+                    <span class="wb26-ag-part" data-ag-tok="t-y">y</span>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          },
+          {
+            sound: 'morph',
+            note: 'Согласная d отцепляет y и ставит -ies (ladies)! А гласная o защищает y щитом 🛡️ → просто +s (toys)!',
+            render: () => `<div class="wb26-ag-morph-grid">
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/two-ladies.webp" alt="Две леди"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">d + y → y уходит, -ies на место!</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part" data-ag-tok="l-stem">la</span>
+                    <span class="wb26-ag-part hot" data-ag-tok="l-d">d</span>
+                    <span class="wb26-ag-part drop" data-ag-tok="l-y">y</span>
+                    <span class="wb26-ag-part good wb26-ag-flip-y" data-ag-tok="l-ies">-ies</span>
+                  </div>
+                </div>
+              </div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/two-toys.webp" alt="Две игрушки"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">🛡️ Гласная o защитила y → +s</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part" data-ag-tok="t-stem">t</span>
+                    <span class="wb26-ag-part blue" data-ag-tok="t-o">🛡️o</span>
+                    <span class="wb26-ag-part" data-ag-tok="t-y">y</span>
+                    <span class="wb26-ag-part good" data-ag-tok="t-s">+s</span>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          },
+          {
+            sound: 'land',
+            note: 'У слов на -f (leaf, scarf) буква f переворачивается в -ves: leaf → leaves!',
+            render: () => `<div class="wb26-ag-morph-grid">
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/leaf.webp" alt="Один лист"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">Было (1 лист):</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part">lea</span>
+                    <span class="wb26-ag-part hot">f</span>
+                  </div>
+                </div>
+              </div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/two-leaves.webp" alt="Два листа"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">f → -ves (leaves):</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part">lea</span>
+                    <span class="wb26-ag-part drop">f</span>
+                    <span class="wb26-ag-part good wb26-ag-flip-y">-ves</span>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          },
+          {
+            sound: 'done',
+            note: 'Особые слова foot и tooth: меняем две буквы oo в середине на ee (без -s в конце!): feet, teeth!',
+            render: () => `<div class="wb26-ag-morph-grid">
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/foot.webp" alt="Одна ступня"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">Было (1 ступня):</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part">f</span>
+                    <span class="wb26-ag-part hot">oo</span>
+                    <span class="wb26-ag-part">t</span>
+                  </div>
+                </div>
+              </div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/n/two-feet.webp" alt="Две ступни"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">oo → ee (без -s!):</div>
+                  <div class="wb26-ag-wordline" lang="en">
+                    <span class="wb26-ag-part">f</span>
+                    <span class="wb26-ag-part good wb26-ag-flip-y">ee</span>
+                    <span class="wb26-ag-part">t</span>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          }
+        ]
+      },
+      {
+        id: 'distance',
+        tab: '2. Лупа: рядом / далеко',
+        audio: 'audio/at-the-shop/doll.mp3',
+        audioLabel: 'Озвучка: doll / trainers',
+        beatAudio: b => (b === 1 ? 'audio/2b/trainers-p.mp3' : 'audio/at-the-shop/doll.mp3'),
+        extraAudios: ['audio/2b/trainers-p.mp3'],
+        interactiveDistance: true,
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Двигай ползунок! 👉 Без лупы (рядом): один предмет — This is, много — These are.',
+            render: () => wb26DistanceStageHtml(false)
+          },
+          {
+            sound: 'morph',
+            note: '🔍 Под лупой (далеко): один предмет — That is, много — Those are!',
+            render: () => wb26DistanceStageHtml(true)
+          }
+        ]
+      }
+    ]
+  },
+  'wb26-rewrite': {
+    scenes: [
+      {
+        id: 'wave',
+        tab: 'Волна мн. числа (упр. 6)',
+        audio: wb26Audio('those-women'),
+        audioLabel: 'Озвучка готового предложения',
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Упр. 6 (2): Было про ОДНУ женщину. Запустим волну слева направо и переделаем все 5 частей!',
+            render: () => wb26RewriteStageHtml(0)
+          },
+          {
+            sound: 'morph',
+            note: '1️⃣ Волна пошла: That («та») превращается в Those («те»)!',
+            render: () => wb26RewriteStageHtml(1)
+          },
+          {
+            sound: 'morph',
+            note: '2️⃣ Особое слово: woman → women [уи́мин] (буква a меняется на e)!',
+            render: () => wb26RewriteStageHtml(2)
+          },
+          {
+            sound: 'morph',
+            note: '3️⃣ Женщин стало много (they) → has got меняется на have got!',
+            render: () => wb26RewriteStageHtml(3)
+          },
+          {
+            sound: 'vanish',
+            note: '4️⃣ Артикль «a» значит «один» — для многого он лопается и исчезает (∅)!',
+            render: () => wb26RewriteStageHtml(4)
+          },
+          {
+            sound: 'done',
+            note: '5️⃣ Цвет pink не меняется, а scarf → scarves (f → -ves)! Готово: Those women have got pink scarves.',
+            render: () => wb26RewriteStageHtml(5)
+          }
+        ]
+      }
+    ]
+  },
+  'wb26-boss': {
+    scenes: [
+      {
+        id: 'magnet',
+        tab: '1. Магнит a → an',
+        audio: wb26Audio('hundred-italian'),
+        audioLabel: 'Озвучка: an Italian scarf',
+        hasArc: true,
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Упр. 9: порядок всегда 1) артикль a, 2) цвет/признак red, 3) предмет bicycle.',
+            render: () => `
+              <div class="wb26-ag-morph-row" style="margin-bottom:10px">
+                <div class="wb26-ag-morph-pic"><img src="img/w/2b/bicycle.webp" alt="Велосипед"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">Порядок: 1. Артикль → 2. Цвет → 3. Предмет</div>
+                  <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+                    ${wb26AgTok('art', 'a', 'hot')}
+                    ${wb26AgTok('adj', 'red', 'purple')}
+                    ${wb26AgTok('noun', 'bicycle')}
+                  </div>
+                </div>
+              </div>`
+          },
+          {
+            sound: 'focus',
+            note: 'Артикль a никогда не прячется в середину после цвета — он всегда на 1-м месте!',
+            render: () => `
+              <div class="wb26-ag-slots">
+                <div class="wb26-ag-pillar active"><div class="wb26-ag-pillar-lbl">1. Артикль</div>${wb26AgTok('art', 'a', 'hot')}</div>
+                <div class="wb26-ag-pillar"><div class="wb26-ag-pillar-lbl">2. Признак</div>${wb26AgTok('adj', 'red', 'purple')}</div>
+                <div class="wb26-ag-pillar"><div class="wb26-ag-pillar-lbl">3. Предмет</div>${wb26AgTok('noun', 'bicycle')}</div>
+              </div>`
+          },
+          {
+            sound: 'morph',
+            note: 'Меняем на «итальянский шарф»! Слово Italian начинается с гласной буквы I — она тянет букву n!',
+            render: () => `
+              <div class="wb26-ag-dock">${wb26AgTok('n-mag', '🧲 +n от гласной I', 'magnet-blue')}</div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/at-the-shop/scarf.webp" alt="Шарф"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">Перед гласной I артиклю «a» нужна помощь:</div>
+                  <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+                    ${wb26AgTok('art', 'a', 'hot')}
+                    ${wb26AgTok('adj', '<span class="wb26-ag-vowel">I</span>talian', 'blue')}
+                    ${wb26AgTok('noun', 'scarf')}
+                  </div>
+                </div>
+              </div>`
+          },
+          {
+            sound: 'land',
+            arcTarget: 'n-mag',
+            arcColor: 'blue',
+            note: 'Магнит притянул букву n: получается an Italian scarf! (И Italian с большой буквы!)',
+            render: () => `
+              <div class="wb26-ag-dock"><span class="wb26-ag-tok ghost">гласная I → a стало an</span></div>
+              <div class="wb26-ag-morph-row">
+                <div class="wb26-ag-morph-pic"><img src="img/at-the-shop/scarf.webp" alt="Шарф"></div>
+                <div class="wb26-ag-morph-body">
+                  <div class="wb26-ag-morph-tag">✅ Гласная I → an</div>
+                  <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+                    ${wb26AgTok('n-mag', 'an', 'magnet-blue', ' data-ag-arc="over"')}
+                    ${wb26AgTok('adj', '<span class="wb26-ag-vowel">I</span>talian', 'blue')}
+                    ${wb26AgTok('noun', 'scarf', 'good')}
+                  </div>
+                </div>
+              </div>`
+          }
+        ]
+      },
+      {
+        id: 'age',
+        tab: '2. Возраст без have',
+        audio: wb26Audio('dima-story'),
+        audioLabel: 'Озвучка рассказа Димы',
+        hasArc: true,
+        beats: [
+          {
+            sound: 'focus',
+            note: 'Ловушка упр. 11: по-русски «Мне 10 лет», но переводить словом have — ошибка!',
+            render: () => `
+              <div class="wb26-ag-dock"><span class="wb26-ag-tok ghost">🇷🇺 «Мне 10 лет.»</span></div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('i', 'I')}
+                ${wb26AgTok('agev', 'have ❌', 'bad')}
+                ${wb26AgTok('n10', '10')}
+                ${wb26AgTok('yrs', 'years old.')}
+              </div>`
+          },
+          {
+            sound: 'vanish',
+            note: 'Убираем have! Про возраст по-английски всегда говорим «я есть 10 лет» — с ’m!',
+            render: () => `
+              <div class="wb26-ag-dock">${wb26AgTok('am', '✨ ’m', 'good')}</div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('i', 'I')}
+                ${wb26AgTok('agev', 'have', 'drop')}
+                ${wb26AgTok('n10', '10')}
+                ${wb26AgTok('yrs', 'years old.')}
+              </div>`
+          },
+          {
+            sound: 'done',
+            arcTarget: 'am',
+            note: 'Готово: I’m 10 years old! А 54 монеты из 22 стран = 54 coins from 22 countries.',
+            render: () => `
+              <div class="wb26-ag-dock"><span class="wb26-ag-tok ghost">возраст всегда через am / ’m</span></div>
+              <div class="wb26-ag-sentence" lang="en">
+                ${wb26AgTok('i', 'I', 'good joined-left')}
+                ${wb26AgTok('am', '’m', 'good joined-right', ' data-ag-arc="over"')}
+                ${wb26AgTok('n10', '10')}
+                ${wb26AgTok('yrs', 'years old.')}
+              </div>
+              <div class="wb26-ag-mood"><span class="wb26-ag-mood-pill ok">✅ I’m 10 years old.</span></div>`
+          }
+        ]
+      }
+    ]
+  }
+};
+
+function wb26DistanceStageHtml(isFar) {
+  const cls = isFar ? ' far' : '';
+  const p1 = isFar ? 'That' : 'This';
+  const p2 = isFar ? 'Those' : 'These';
+  const badge = isFar ? '<span class="wb26-dist-loupe-tag" aria-hidden="true">🔍</span>' : '';
+  return `<div class="wb26-dist-controls">
+    <div class="wb26-dist-labels">
+      <button type="button" class="wb26-dist-end near${!isFar ? ' active' : ''}" data-dist-val="0">👉 Рядом</button>
+      <button type="button" class="wb26-dist-end far${isFar ? ' active' : ''}" data-dist-val="1">🔍 Далеко</button>
+    </div>
+    <div class="wb26-dist-track-wrap">
+      <input type="range" min="0" max="1" step="1" value="${isFar ? 1 : 0}" class="wb26-dist-range${cls}" aria-label="Расстояние: рядом или под лупой далеко">
+    </div>
+  </div>
+  <div class="wb26-dist-cards">
+    <div class="wb26-dist-row${cls}">
+      <div class="wb26-dist-pic"><img src="img/at-the-shop/doll.webp" alt="Одна кукла">${badge}</div>
+      <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+        ${wb26AgTok('p1', p1, isFar ? 'blue' : 'good')}
+        ${wb26AgTok('s1', 'is a doll.')}
+      </div>
+    </div>
+    <div class="wb26-dist-row${cls}">
+      <div class="wb26-dist-pic"><img src="img/w/2b/n/two-trainers.webp" alt="Кроссовки">${badge}</div>
+      <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+        ${wb26AgTok('p2', p2, isFar ? 'blue' : 'good')}
+        ${wb26AgTok('s2', 'are trainers.')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function wb26RewriteStageHtml(beat) {
+  const picSrc = beat >= 2 ? 'img/w/2b/n/two-women.webp' : 'img/w/2b/woman.webp';
+  const picAlt = beat >= 2 ? 'Женщины' : 'Женщина';
+  const t0 = beat >= 1 ? wb26AgTok('w0', 'Those', 'good') : wb26AgTok('w0', 'That');
+  const t1 = beat >= 2 ? wb26AgTok('w1', 'women', 'good') : wb26AgTok('w1', 'woman');
+  const t2 = beat >= 3 ? wb26AgTok('w2', 'have got', 'good') : wb26AgTok('w2', 'has got');
+  const t3 = beat < 4
+    ? wb26AgTok('w3', 'a', 'hot')
+    : beat === 4
+      ? wb26AgTok('w3', 'a ✨ ∅', 'drop')
+      : '';
+  const t4 = beat >= 5 ? wb26AgTok('w4', 'pink ✓', 'blue') : wb26AgTok('w4', 'pink');
+  const t5 = beat >= 5 ? wb26AgTok('w5', 'scarves.', 'good') : wb26AgTok('w5', 'scarf.');
+
+  return `<div class="wb26-ag-morph-row">
+    <div class="wb26-ag-morph-pic"><img src="${picSrc}" alt="${picAlt}"></div>
+    <div class="wb26-ag-morph-body">
+      <div class="wb26-ag-morph-tag">${beat === 0 ? 'Было (одна женщина):' : beat < 5 ? `Волна изменений (${beat} / 5):` : '✅ Всё во множественном числе!'}</div>
+      <div class="wb26-ag-sentence" style="justify-content:flex-start" lang="en">
+        ${t0}${t1}${t2}${t3}${t4}${t5}
+      </div>
+    </div>
+  </div>`;
+}
+
+function wb26MountStage(hostEl, unitId) {
+  const stage = WB26_STAGES[unitId];
+  if (!hostEl || !stage || !stage.scenes?.length) return null;
+
+  let sceneIdx = 0;
+  let beatIdx = 0;
+  let playing = false;
+  let slow = false;
+  let timerId = null;
+  let destroyed = false;
+
+  const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const beatDelay = () => (slow ? 2400 : 1250);
+
+  function stopPlayback() {
+    playing = false;
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+  }
+
+  function currentScene() {
+    return stage.scenes[sceneIdx];
+  }
+
+  function renderShell() {
+    const sc = currentScene();
+    const tabsHtml = stage.scenes.length > 1
+      ? `<div class="wb26-ag-tabs" role="tablist">
+          ${stage.scenes.map((s, idx) => `<button type="button" class="wb26-ag-tab${idx === sceneIdx ? ' active' : ''}" data-ag-scene="${idx}" role="tab" aria-selected="${idx === sceneIdx}">${esc(s.tab)}</button>`).join('')}
+        </div>`
+      : '';
+
+    const subHtml = sc.subpills
+      ? `<div class="wb26-ag-subpills">
+          ${sc.subpills.map(p => `<button type="button" class="wb26-ag-subpill" data-ag-jump="${p.beat}">${esc(p.label)}</button>`).join('')}
+        </div>`
+      : '';
+
+    hostEl.innerHTML = `
+      <div class="wb26-ag-head">
+        <span class="wb26-ag-badge">🎬 Живое правило</span>
+        <span class="wb26-ag-beat-count" id="wb26-ag-cnt"></span>
+      </div>
+      ${tabsHtml}
+      ${subHtml}
+      <div class="wb26-ag-canvas${sc.hasArc ? ' has-arc' : ''}" id="wb26-ag-canvas"></div>
+      <div class="wb26-ag-note" id="wb26-ag-note" role="status"></div>
+      <div class="wb26-ag-dots" id="wb26-ag-dots"></div>
+      <div class="wb26-ag-controls">
+        <button type="button" class="wb26-ag-btn primary" id="wb26-ag-play">▶ Показать движение</button>
+        <button type="button" class="wb26-ag-btn step" id="wb26-ag-step">👣 По шагам</button>
+        <button type="button" class="wb26-ag-btn" id="wb26-ag-replay">↻ Повторить</button>
+        <button type="button" class="wb26-ag-btn${slow ? ' on' : ''}" id="wb26-ag-slow" aria-pressed="${slow}">🐢 Медленно (0.5×)</button>
+        <button type="button" class="wb26-ag-btn" id="wb26-ag-audio">🔊 Озвучка</button>
+      </div>`;
+
+    hostEl.querySelectorAll('[data-ag-scene]').forEach(btn => {
+      btn.onclick = () => {
+        if (typeof sTap === 'function') sTap();
+        stopPlayback();
+        sceneIdx = +btn.dataset.agScene;
+        beatIdx = 0;
+        renderShell();
+        renderBeat(false);
+      };
+    });
+
+    hostEl.querySelectorAll('[data-ag-jump]').forEach(btn => {
+      btn.onclick = () => {
+        if (typeof sTap === 'function') sTap();
+        stopPlayback();
+        const target = +btn.dataset.agJump;
+        beatIdx = target;
+        renderBeat(true);
+        if (target === 0 && currentScene().beats.length > 1) {
+          scheduleNext(true);
+        }
+      };
+    });
+
+    document.getElementById('wb26-ag-play').onclick = () => {
+      if (playing) {
+        stopPlayback();
+        updateControls();
+        return;
+      }
+      if (beatIdx >= currentScene().beats.length - 1) {
+        beatIdx = 0;
+        renderBeat(false);
+      }
+      playing = true;
+      updateControls();
+      scheduleNext(false);
+    };
+
+    document.getElementById('wb26-ag-step').onclick = () => {
+      stopPlayback();
+      const total = currentScene().beats.length;
+      beatIdx = (beatIdx + 1) % total;
+      renderBeat(true);
+    };
+
+    document.getElementById('wb26-ag-replay').onclick = () => {
+      stopPlayback();
+      beatIdx = 0;
+      renderBeat(false);
+      if (!reducedMotion()) {
+        playing = true;
+        updateControls();
+        timerId = setTimeout(() => stepForward(), slow ? 550 : 320);
+      } else {
+        beatIdx = currentScene().beats.length - 1;
+        renderBeat(false);
+      }
+    };
+
+    document.getElementById('wb26-ag-slow').onclick = () => {
+      if (typeof sTap === 'function') sTap();
+      slow = !slow;
+      updateControls();
+    };
+
+    document.getElementById('wb26-ag-audio').onclick = e => {
+      const scNow = currentScene();
+      const src = typeof scNow.beatAudio === 'function' ? scNow.beatAudio(beatIdx) : scNow.audio;
+      if (!src || typeof speak !== 'function') return;
+      if (typeof sTap === 'function') sTap();
+      speak(src, e.currentTarget);
+    };
+  }
+
+  function updateControls() {
+    const sc = currentScene();
+    const total = sc.beats.length;
+    const playBtn = document.getElementById('wb26-ag-play');
+    const stepBtn = document.getElementById('wb26-ag-step');
+    const slowBtn = document.getElementById('wb26-ag-slow');
+    const cnt = document.getElementById('wb26-ag-cnt');
+    const dots = document.getElementById('wb26-ag-dots');
+
+    if (playBtn) {
+      playBtn.classList.toggle('playing', playing);
+      playBtn.textContent = playing ? '⏸ Пауза' : (beatIdx >= total - 1 ? '▶ Показать ещё раз' : '▶ Показать движение');
+    }
+    if (stepBtn) {
+      stepBtn.textContent = `👣 По шагам (${beatIdx + 1}/${total})`;
+    }
+    if (slowBtn) {
+      slowBtn.classList.toggle('on', slow);
+      slowBtn.setAttribute('aria-pressed', String(slow));
+    }
+    if (cnt) {
+      cnt.textContent = `Шаг ${beatIdx + 1} из ${total}`;
+    }
+    if (dots) {
+      dots.innerHTML = sc.beats.map((_, i) =>
+        `<button type="button" class="wb26-ag-dot ${i < beatIdx ? 'done' : i === beatIdx ? 'now' : ''}" data-ag-dot="${i}" aria-label="Шаг ${i + 1}"></button>`).join('');
+      dots.querySelectorAll('[data-ag-dot]').forEach(dot => {
+        dot.onclick = () => {
+          stopPlayback();
+          beatIdx = +dot.dataset.agDot;
+          renderBeat(true);
+        };
+      });
+    }
+    hostEl.querySelectorAll('[data-ag-jump]').forEach((btn, i) => {
+      const j = +btn.dataset.agJump;
+      const isAct = (i === 0 && beatIdx <= 1) || beatIdx === j;
+      btn.classList.toggle('active', isAct);
+    });
+  }
+
+  function renderBeat(animateMove) {
+    if (destroyed || !hostEl.isConnected) return;
+    const sc = currentScene();
+    const beat = sc.beats[beatIdx];
+    const canvasEl = document.getElementById('wb26-ag-canvas');
+    const noteEl = document.getElementById('wb26-ag-note');
+    if (!canvasEl || !noteEl) return;
+
+    const prevRects = new Map();
+    if (animateMove) {
+      canvasEl.querySelectorAll('[data-ag-tok]').forEach(el => {
+        prevRects.set(el.dataset.agTok, {
+          rect: el.getBoundingClientRect(),
+          text: el.textContent
+        });
+      });
+    }
+
+    canvasEl.innerHTML = beat.render();
+    noteEl.textContent = beat.note;
+    updateControls();
+
+    if (animateMove && beat.sound) {
+      wb26AgSound(beat.sound);
+    }
+
+    if (sc.interactiveDistance) {
+      const range = canvasEl.querySelector('.wb26-dist-range');
+      if (range) {
+        range.oninput = () => {
+          stopPlayback();
+          const next = +range.value;
+          if (next !== beatIdx) {
+            beatIdx = next;
+            renderBeat(true);
+          }
+        };
+      }
+      canvasEl.querySelectorAll('[data-dist-val]').forEach(btn => {
+        btn.onclick = () => {
+          stopPlayback();
+          const next = +btn.dataset.distVal;
+          if (next !== beatIdx) {
+            beatIdx = next;
+            renderBeat(true);
+          }
+        };
+      });
+    }
+
+    if (animateMove && !reducedMotion() && prevRects.size && typeof canvasEl.animate === 'function') {
+      const speedMul = slow ? 1.85 : 1;
+      const box = canvasEl.getBoundingClientRect();
+
+      canvasEl.querySelectorAll('[data-ag-tok]').forEach(el => {
+        const before = prevRects.get(el.dataset.agTok);
+        const after = el.getBoundingClientRect();
+        if (before) {
+          const dx = before.rect.left - after.left;
+          const dy = before.rect.top - after.top;
+          if (el.dataset.agArc === 'over') {
+            el.animate([
+              { transform: `translate(${dx}px, ${dy}px) scale(1.04)`, opacity: 0.92 },
+              { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(Math.min(dy, 0) - 30).toFixed(1)}px) scale(1.08)`, opacity: 1, offset: 0.48 },
+              { transform: 'none', opacity: 1 }
+            ], { duration: Math.round(580 * speedMul), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+          } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || before.text !== el.textContent) {
+            el.animate([
+              { transform: `translate(${dx}px, ${dy}px)`, opacity: before.text === el.textContent ? 1 : 0.45 },
+              { transform: 'none', opacity: 1 }
+            ], { duration: Math.round(420 * speedMul), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+          }
+        } else {
+          el.animate([
+            { transform: 'scale(0.92) translateY(6px)', opacity: 0 },
+            { transform: 'none', opacity: 1 }
+          ], { duration: Math.round(300 * speedMul), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        }
+      });
+
+      if (beat.arcTarget && box.width > 10) {
+        const before = prevRects.get(beat.arcTarget);
+        const afterEl = canvasEl.querySelector(`[data-ag-tok="${beat.arcTarget}"]`);
+        if (before && afterEl) {
+          const after = afterEl.getBoundingClientRect();
+          const x1 = before.rect.left - box.left + before.rect.width / 2;
+          const y1 = before.rect.top - box.top + before.rect.height / 2;
+          const x2 = after.left - box.left + after.width / 2;
+          const y2 = after.top - box.top + after.height / 2;
+          const cx = (x1 + x2) / 2;
+          const cy = Math.max(8, Math.min(y1, y2) - 34);
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', `wb26-ag-arc${beat.arcColor ? ' ' + beat.arcColor : ''}`);
+          svg.setAttribute('viewBox', `0 0 ${Math.round(box.width)} ${Math.round(box.height)}`);
+          svg.setAttribute('aria-hidden', 'true');
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+          svg.appendChild(p);
+          canvasEl.appendChild(svg);
+          svg.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0 }], { duration: Math.round(760 * speedMul), fill: 'forwards' });
+        }
+      }
+    }
+  }
+
+  function stepForward() {
+    if (destroyed || !hostEl.isConnected || !playing) return;
+    const total = currentScene().beats.length;
+    if (beatIdx < total - 1) {
+      beatIdx++;
+      renderBeat(true);
+      if (beatIdx < total - 1) {
+        timerId = setTimeout(stepForward, beatDelay());
+      } else {
+        playing = false;
+        updateControls();
+      }
+    } else {
+      playing = false;
+      updateControls();
+    }
+  }
+
+  function scheduleNext(oneStepOnly) {
+    if (reducedMotion()) {
+      playing = false;
+      beatIdx = currentScene().beats.length - 1;
+      renderBeat(false);
+      return;
+    }
+    if (oneStepOnly) return;
+    timerId = setTimeout(stepForward, slow ? 650 : 380);
+  }
+
+  renderShell();
+  renderBeat(false);
+
+  return {
+    destroy() {
+      destroyed = true;
+      stopPlayback();
+    }
+  };
+}
+
+// ====== Мини-волна для обратной связи в упр. 6 ======
+function wb26MiniWaveHtml(wave) {
+  if (!wave || !wave.length) return '';
+  return `<div class="wb26-mini-wave">
+    <div class="wb26-mini-wave-head">
+      <span class="wb26-mini-wave-title">🌊 Волна превращения во мн. число:</span>
+      <button type="button" class="wb26-mini-wave-replay" id="wb26-mw-replay">↻ Волна ещё раз</button>
+    </div>
+    <div class="wb26-mini-wave-row" lang="en" id="wb26-mw-row">
+      ${wave.map(([before, , kind], i) => `<span class="wb26-mw-tok" data-mw="${i}" data-kind="${esc(kind)}">${esc(before)}</span>`).join('')}
+    </div>
+  </div>`;
+}
+
+function wb26RunMiniWave(container, wave) {
+  if (!container || !wave || !wave.length) return;
+  const row = container.querySelector('#wb26-mw-row');
+  if (!row) return;
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = [];
+
+  const applyStep = (el, [, after, kind]) => {
+    if (kind === 'drop') {
+      el.textContent = '∅';
+      el.className = 'wb26-mw-tok dropped';
+    } else if (kind === 'change') {
+      el.textContent = after;
+      el.className = 'wb26-mw-tok changed';
+    } else {
+      el.textContent = after;
+      el.className = 'wb26-mw-tok';
+    }
+  };
+
+  const play = () => {
+    timers.splice(0).forEach(clearTimeout);
+    const chips = [...row.querySelectorAll('.wb26-mw-tok')];
+    if (reduced) {
+      chips.forEach((el, i) => applyStep(el, wave[i]));
+      return;
+    }
+    chips.forEach((el, i) => {
+      el.textContent = wave[i][0];
+      el.className = 'wb26-mw-tok';
+    });
+    wave.forEach((item, i) => {
+      const tid = setTimeout(() => {
+        if (!row.isConnected) return;
+        applyStep(chips[i], item);
+        if (typeof chips[i].animate === 'function') {
+          chips[i].animate([{ transform: 'scale(0.92)' }, { transform: 'scale(1.06)', offset: 0.5 }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        }
+      }, 160 + i * 240);
+      timers.push(tid);
+    });
+  };
+
+  const btn = container.querySelector('#wb26-mw-replay');
+  if (btn) btn.onclick = () => { if (typeof sTap === 'function') sTap(); play(); };
+  play();
+}
+
+// ====== Разминка-введение (живая сцена правила + 2 интерактивных шага) ======
 function wb26Intro(index) {
+  if (window._wb26StopStage) window._wb26StopStage();
   const unit = UNITS[index];
   const steps = WB26_WARMUPS[unit.id] || [];
   let stepIdx = 0;
   const solved = steps.map(() => false);
 
+  app.innerHTML = `<div class="wrap">
+    <div class="lbar"><button class="iconbtn" id="x" aria-label="Назад на карту">${IC.close}</button></div>
+    ${TEST ? '<div class="testbar"><button id="tSkip">⏭ Пропустить разминку</button></div>' : ''}
+    <main class="intro wb26-intro">
+      <div class="wb26-intro-hero">
+        <div class="wb26-intro-art">${unit.art || wb26Cat('hi', 'Кот')}</div>
+        <div>
+          <h1>${esc(unit.name)}</h1>
+          <p class="pc2-reference">${esc(unit.ref)}</p>
+        </div>
+      </div>
+      <section id="wb26-stage-host" class="wb26-ag-stage" aria-label="Анимированное правило"></section>
+      <section id="wb26-warmup-host"></section>
+    </main>
+  </div>
+  <div class="bottom"><div class="wrap">
+    <button class="btn" id="go" style="background:${unit.c};box-shadow:0 4px 0 ${unit.cd}" disabled>Выполни шаг разминки</button>
+  </div></div>`;
+
+  const stageCtrl = wb26MountStage(document.getElementById('wb26-stage-host'), unit.id);
+  window._wb26StopStage = () => {
+    stageCtrl?.destroy();
+    window._wb26StopStage = null;
+  };
+
+  document.getElementById('x').onclick = () => { window._wb26StopStage?.(); home(); };
+  if (TEST) {
+    const sk = document.getElementById('tSkip');
+    if (sk) sk.onclick = () => { sTap(); window._wb26StopStage?.(); lesson(index); };
+  }
+
   function renderWarmup() {
+    const host = document.getElementById('wb26-warmup-host');
+    const goBtn = document.getElementById('go');
+    if (!host || !goBtn) return;
+
     const st = steps[stepIdx];
     const allDone = solved.every(Boolean);
     const stepDone = solved[stepIdx];
@@ -1401,56 +2462,34 @@ function wb26Intro(index) {
         </div>`;
     }
 
-    app.innerHTML = `<div class="wrap">
-      <div class="lbar"><button class="iconbtn" id="x" aria-label="Назад на карту">${IC.close}</button></div>
-      ${TEST ? '<div class="testbar"><button id="tSkip">⏭ Пропустить разминку</button></div>' : ''}
-      <main class="intro wb26-intro">
-        <div class="wb26-intro-hero">
-          <div class="wb26-intro-art">${unit.art || wb26Cat('hi', 'Кот')}</div>
-          <div>
-            <h1>${esc(unit.name)}</h1>
-            <p class="pc2-reference">${esc(unit.ref)}</p>
-          </div>
-        </div>
-        <div class="wb26-warmup-card">
-          <div class="wb26-warmup-head">
-            <span class="wb26-step-pill">⚡ Разминка · шаг ${stepIdx + 1} из ${steps.length}</span>
-            <div class="wb26-step-dots">${steps.map((_, i) => `<span class="wb26-step-dot ${solved[i] ? 'done' : i === stepIdx ? 'now' : ''}"></span>`).join('')}</div>
-          </div>
-          <p class="wb26-warmup-task">${esc(st.task)}</p>
-          ${interactive}
-          <div id="wb26-wfb">${stepDone ? `<div class="wb26-warmup-fb ok">✅ ${esc(st.okText)}</div>` : ''}</div>
-          ${st.pron ? wb26PronHtml(st.pron) : ''}
-          ${st.audio ? `<button type="button" class="wb26-audio-pill" data-wb-audio="${esc(st.audio)}">${IC.waveic} Послушать фразу</button>` : ''}
-        </div>
-      </main>
-    </div>
-    <div class="bottom"><div class="wrap">
-      <button class="btn" id="go" style="background:${unit.c};box-shadow:0 4px 0 ${unit.cd}" ${stepDone ? '' : 'disabled'}>
-        ${allDone ? (unit.boss ? 'В финальный бой! 🚀' : 'К заданиям! →') : (stepDone ? `Шаг ${stepIdx + 2} из ${steps.length} →` : 'Выполни шаг разминки')}
-      </button>
-    </div></div>`;
+    host.innerHTML = `<div class="wb26-warmup-card">
+      <div class="wb26-warmup-head">
+        <span class="wb26-step-pill">⚡ Разминка · шаг ${stepIdx + 1} из ${steps.length}</span>
+        <div class="wb26-step-dots">${steps.map((_, i) => `<span class="wb26-step-dot ${solved[i] ? 'done' : i === stepIdx ? 'now' : ''}"></span>`).join('')}</div>
+      </div>
+      <p class="wb26-warmup-task">${esc(st.task)}</p>
+      ${interactive}
+      <div id="wb26-wfb">${stepDone ? `<div class="wb26-warmup-fb ok">✅ ${esc(st.okText)}</div>` : ''}</div>
+      ${st.pron ? wb26PronHtml(st.pron) : ''}
+      ${st.audio ? `<button type="button" class="wb26-audio-pill" data-wb-audio="${esc(st.audio)}">${IC.waveic} Послушать фразу</button>` : ''}
+    </div>`;
 
-    document.getElementById('x').onclick = home;
-    wb26BindAudio(app);
+    wb26BindAudio(host);
 
-    const goBtn = document.getElementById('go');
+    goBtn.disabled = !stepDone;
+    goBtn.textContent = allDone
+      ? (unit.boss ? 'В финальный бой! 🚀' : 'К заданиям! →')
+      : (stepDone ? `Шаг ${stepIdx + 2} из ${steps.length} →` : 'Выполни шаг разминки');
+
     if (stepDone && !allDone) {
-      goBtn.disabled = false;
       goBtn.onclick = () => { sTap(); stepIdx = Math.min(stepIdx + 1, steps.length - 1); renderWarmup(); };
     } else if (allDone) {
-      goBtn.disabled = false;
-      goBtn.onclick = () => { sTap(); lesson(index); };
-    }
-
-    if (TEST) {
-      const sk = document.getElementById('tSkip');
-      if (sk) sk.onclick = () => { sTap(); lesson(index); };
+      goBtn.onclick = () => { sTap(); window._wb26StopStage?.(); lesson(index); };
     }
 
     const fb = document.getElementById('wb26-wfb');
     if (st.kind === 'tap-word') {
-      app.querySelectorAll('.wb26-wchip').forEach(btn => {
+      host.querySelectorAll('.wb26-wchip').forEach(btn => {
         btn.onclick = () => {
           if (solved[stepIdx]) return;
           const tok = st.tokens[+btn.dataset.tok];
@@ -1470,7 +2509,7 @@ function wb26Intro(index) {
         };
       });
     } else {
-      app.querySelectorAll('.wb26-fix-btn').forEach(btn => {
+      host.querySelectorAll('.wb26-fix-btn').forEach(btn => {
         btn.onclick = () => {
           if (solved[stepIdx]) return;
           const opt = st.opts[+btn.dataset.fix];
@@ -1490,10 +2529,10 @@ function wb26Intro(index) {
         };
       });
     }
-    window.scrollTo(0, 0);
   }
 
   renderWarmup();
+  window.scrollTo(0, 0);
 }
 
 // ====== Сворачиваемая «📌 Шпаргалка» внутри вопроса ======
@@ -1528,6 +2567,7 @@ function wb26DiagnoseWrong(q, rawInput) {
 
 // ====== Экран вопроса для миссии Леры ======
 function wb26Ask() {
+  if (window._wb26StopStage) window._wb26StopStage();
   if (player) player.pause();
   if (!L.queue.length) return wb26Finish();
   const q = L.q = L.queue[0];
@@ -1652,18 +2692,23 @@ function wb26Ask() {
 
     const praise = pick(['Отлично!', 'Верно!', 'Супер!', 'Точно!', 'Красота!']);
     const afterClip = q.audioAfter || q.audio;
+    const waveBlock = q.wb26Wave ? wb26MiniWaveHtml(q.wb26Wave) : '';
+    const rt = rightText();
+    const rtDot = /[.!?]$/.test(rt) ? '' : '.';
     const whyBlock = good
-      ? q.why
-      : `${trapHtml ? `<div class="wb26-trap-why">🎯 ${trapHtml}</div>` : ''}Правильно: <b>${rightText()}</b>.<br>${q.why}`;
+      ? `${waveBlock}${q.why}`
+      : `${trapHtml ? `<div class="wb26-trap-why">🎯 ${trapHtml}</div>` : ''}${waveBlock}Правильно: <b>${rt}</b>${rtDot}<br>${q.why}`;
 
     const sh = document.getElementById('sh');
-    sh.className = 'sheet ' + (good ? 'ok' : 'bad');
+    sh.className = 'sheet wb26-sheet ' + (good ? 'ok' : 'bad');
     sh.innerHTML = `<div class="wrap"><div class="row">${pic(face, fcls)}<div style="flex:1">
       <h3>${good ? IC.check + praise : IC.cross + 'Почти!'}</h3>
       ${joke ? `<p class="joke">${joke}</p>` : ''}
       <div class="why">${whyBlock}</div>
       ${afterClip ? `<button type="button" class="again" id="ag2">${IC.waveic} послушать ответ</button>` : ''}
     </div></div><button class="btn" id="nx">${!good && L.hearts === 0 ? 'Ой…' : 'Дальше'}</button></div>`;
+
+    if (q.wb26Wave) wb26RunMiniWave(sh, q.wb26Wave);
 
     document.getElementById('bt').style.visibility = 'hidden';
     requestAnimationFrame(() => sh.classList.add('show'));

@@ -26,13 +26,21 @@ const ctx = {
   Math
 };
 vm.createContext(ctx);
-vm.runInContext(wbSrc + '\n;this.__WB = { WB26_WARMUPS, WB26_CHEATS, WB26_PAPER_GUIDE };', ctx);
-const { WB26_WARMUPS, WB26_CHEATS, WB26_PAPER_GUIDE } = ctx.__WB;
+vm.runInContext(wbSrc + '\n;this.__WB = { WB26_WARMUPS, WB26_CHEATS, WB26_PAPER_GUIDE, WB26_STAGES, wb26HeroesTable };', ctx);
+const { WB26_WARMUPS, WB26_CHEATS, WB26_PAPER_GUIDE, WB26_STAGES, wb26HeroesTable } = ctx.__WB;
 
 const errors = [];
 if (/:has\(/.test(cssSrc)) errors.push('CSS must not use :has() (Android WebView rule)');
+for (const m of cssSrc.matchAll(/font-size:\s*([0-9.]+)px/g)) {
+  const px = parseFloat(m[1]);
+  if (px < 13.5) errors.push(`CSS font-size too small (${px}px < 13.5px)`);
+}
+if (/\.wb26-tbl[^}]*11\.5px/.test(cssSrc)) errors.push('CSS still has tiny 11.5px table rule');
 if (/\b(alert|confirm|prompt)\s*\(/.test(wbSrc)) errors.push('JS must not use alert/confirm/prompt');
 if (!htmlSrc.includes('wb26Ask()') || !htmlSrc.includes('wb26Finish()')) errors.push('index.html missing wb26Ask/wb26Finish hooks');
+if (!htmlSrc.includes('wb26-28.css?v=3') || !htmlSrc.includes('wb26-28.js?v=3')) {
+  errors.push('index.html must reference wb26-28.css?v=3 and wb26-28.js?v=3');
+}
 
 const levels = ctx.UNITS;
 const expectedIds = ['wb26-wellington', 'wb26-havegot', 'wb26-plurals-this', 'wb26-rewrite', 'wb26-boss'];
@@ -76,9 +84,36 @@ for (const u of levels) {
   const guide = WB26_PAPER_GUIDE[u.id];
   if (!guide?.items?.length) errors.push(`${u.id}: missing WB26_PAPER_GUIDE`);
 
+  // Verify animated grammar stage scenes & beats
+  const stage = WB26_STAGES[u.id];
+  if (!stage?.scenes?.length) {
+    errors.push(`${u.id}: missing WB26_STAGES`);
+  } else {
+    for (const sc of stage.scenes) {
+      if (!sc.tab || !sc.audio || !sc.beats?.length || sc.beats.length < 2) {
+        errors.push(`${u.id} stage scene "${sc.id}": invalid tab/audio/beats`);
+      }
+      if (sc.audio) checkedAudio.add(sc.audio);
+      for (const exAudio of (sc.extraAudios || [])) checkedAudio.add(exAudio);
+      for (const [bi, b] of (sc.beats || []).entries()) {
+        if (!b.note || typeof b.render !== 'function') {
+          errors.push(`${u.id} stage "${sc.id}" beat#${bi}: missing note or render`);
+          continue;
+        }
+        if (typeof sc.beatAudio === 'function') checkedAudio.add(sc.beatAudio(bi));
+        const rendered = b.render();
+        if (!rendered || !rendered.trim()) errors.push(`${u.id} stage "${sc.id}" beat#${bi}: empty render()`);
+        for (const m of String(rendered).matchAll(imgRe)) checkedImgs.add(m[1]);
+      }
+    }
+  }
+
   const qs = u.make();
   if (!qs.length) errors.push(`No questions in ${u.id}`);
   for (const [qi, q] of qs.entries()) {
+    if (u.id === 'wb26-rewrite' && q.qid?.startsWith('wb28-ex6-')) {
+      if (!q.wb26Wave?.length) errors.push(`${u.id} ${q.qid}: missing wb26Wave animation mapping`);
+    }
     if (!q.prompt || !q.why || !q.hint || !q.book) {
       errors.push(`${u.id} q#${qi + 1}: missing prompt/why/hint/book`);
     }
@@ -121,6 +156,13 @@ for (const u of levels) {
   }
 }
 
+for (const cols of [['harry'], ['batman', 'robin'], ['frodo']]) {
+  const html = wb26HeroesTable(cols);
+  if (!html.includes('wb26-hero-focus-card') || !html.includes('wb26-heroes-all')) {
+    errors.push(`wb26HeroesTable(${cols.join(',')}) missing focused Hero Card or collapsible table`);
+  }
+}
+
 for (const rel of checkedImgs) {
   const fp = path.join(DIR, rel);
   if (!fs.existsSync(fp) || fs.statSync(fp).size < 1000) errors.push(`Missing or tiny image file: ${rel}`);
@@ -135,4 +177,5 @@ if (errors.length) {
   process.exit(1);
 }
 const totalQ = levels.reduce((s, u) => s + u.make().length, 0);
-console.log(`OK: 5 levels, 10 warmups, ${totalQ} questions, ${checkedImgs.size} verified images, ${checkedAudio.size} verified audio clips, 0 errors.`);
+const totalScenes = levels.reduce((s, u) => s + (WB26_STAGES[u.id]?.scenes?.length || 0), 0);
+console.log(`OK: 5 levels, ${totalScenes} grammar animation scenes, 10 warmups, ${totalQ} questions, ${checkedImgs.size} verified images, ${checkedAudio.size} verified audio clips, 0 errors.`);
