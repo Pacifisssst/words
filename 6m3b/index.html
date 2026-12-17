@@ -3,42 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>On the move · Тренажёр 3b</title>
+  <meta name="robots" content="noindex">
+  <title>Старый адрес закрыт — переезд на igra.e218.ru</title>
   <style>
-:root{--paper:#f8faff;--ink:#111c37;--blue:#2f59ff;--soft:#f2f5ff;--green:#11724a;--line:#cbd2e0}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.45 -apple-system,"Avenir Next",sans-serif}main{max-width:620px;margin:auto;padding:20px}h1{font-size:1.6rem;margin:8px 0}p{margin:10px 0}button,select{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);cursor:pointer}button:not([aria-pressed=true]):not(.primary):not(:disabled):hover{background:var(--soft);color:var(--ink)}button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:disabled{cursor:default}.bar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}button[aria-pressed=true],.primary{background:var(--blue);color:white}#picture{display:block;width:100%;height:230px;object-fit:contain;border-radius:14px;background:var(--soft)}#prompt{font-weight:750;font-size:1.65rem;text-align:center;margin:16px 0}#answer{font-size:1.3rem;text-align:center;color:var(--green)}#choices{display:grid;gap:10px}#choices button{min-height:54px;text-align:left}#choices .correct{background:var(--green);color:white}#choices .wrong{background:#b83a25;color:white}#feedback{min-height:1.5em;font-weight:650}#progress,.help{font-size:.9rem;color:#53617d}[hidden]{display:none!important}@media(max-width:420px){main{padding:14px}#picture{height:190px}}
-#example{text-align:center}button:disabled{opacity:.72}
-</style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: #f4f6fb; color: #1e293b; font: 600 17px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    main { width: 100%; max-width: 440px; background: #ffffff; border: 2px solid #dce2ee; border-radius: 22px; padding: 26px 22px 24px; text-align: center; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); }
+    .icon { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px; background: #fee2e2; color: #dc2626; display: grid; place-items: center; font-size: 28px; font-weight: 900; }
+    h1 { margin: 0 0 10px; font-size: 23px; line-height: 1.2; font-weight: 800; color: #0f172a; }
+    p { margin: 0 0 14px; color: #475569; font-size: 16px; }
+    .addr { display: inline-block; background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; font-weight: 800; font-size: 19px; padding: 6px 14px; border-radius: 12px; margin: 2px 0 16px; }
+    a.btn { display: block; width: 100%; padding: 15px 18px; border-radius: 16px; background: #2eb85c; box-shadow: 0 4px 0 #1f8f45; color: #ffffff; text-decoration: none; font-size: 18px; font-weight: 800; }
+    small { display: block; margin-top: 14px; color: #64748b; font-size: 13.5px; }
+  </style>
 </head>
 <body>
-<main>
-  <h1 lang="en">On the move</h1>
-  <p>Spotlight 6 · Модуль 3b</p>
-  <div class="bar">
-    <label>Набор
-      <select id="deck">
-        <option value="all">Всё</option>
-        <option value="wordlist">Слова и фразы</option>
-        <option value="homonyms">Омонимы</option>
-      </select>
-    </label>
-    <button id="cards" aria-pressed="true">Карточки</button>
-    <button id="test" aria-pressed="false">Проверка</button>
-  </div>
-  <p id="progress" aria-live="polite"></p>
-  <img id="picture" src="img/careful.webp" alt="Иллюстрация к карточке">
-  <p id="prompt"></p>
-  <p id="example" lang="en" hidden></p>
-  <p id="answer" hidden></p>
-  <div id="choices"></div>
-  <p id="feedback" role="status"></p>
-  <div class="bar">
-    <button id="listen">Послушать</button>
-    <button id="reveal" class="primary">Показать перевод</button>
-    <button id="next">Дальше</button>
-    <button id="restart">Начать заново</button>
-  </div>
-</main>
-<script src="words.js"></script>
-<script src="trainer.js"></script>
+  <main>
+    <div class="icon" aria-hidden="true">✕</div>
+    <h1>Этот старый адрес больше не работает</h1>
+    <p>Приложение переехало на новый сервер — теперь оно открывается напрямую, без лишних программ:</p>
+    <div class="addr">igra.e218.ru</div>
+    <p>Все твои звёзды, уровни и алмазы сохранены. Нажми кнопку ниже и введи свой код из 4 знаков.</p>
+    <a class="btn" id="go" href="https://igra.e218.ru/words/6m3b/">Открыть igra.e218.ru →</a>
+    <small>Сохрани новый адрес в закладки, чтобы не заходить по старой ссылке.</small>
+  </main>
+  <script>
+    (function () {
+      var a = document.getElementById("go");
+      if (a && (location.search || location.hash)) {
+        a.href = "https://igra.e218.ru/words/6m3b/" + (location.search || "") + (location.hash || "");
+      }
+    })();
+  </script>
 </body>
 </html>
